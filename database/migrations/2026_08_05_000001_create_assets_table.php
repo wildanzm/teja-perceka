@@ -13,10 +13,10 @@ return new class extends Migration
     {
         Schema::create('assets', function (Blueprint $table) {
             $table->id();
-            $table->string('nama_aset');
-            $table->integer('jumlah')->default(1);
-            $table->string('satuan')->default('unit')->comment('misal: unit, buah, set, meter');
-            $table->text('keterangan')->nullable();
+            $table->string('name');
+            $table->integer('quantity')->default(1);
+            $table->string('unit')->default('unit')->comment('e.g. unit, pieces, set, meter');
+            $table->text('description')->nullable();
             $table->timestamps();
         });
     }
