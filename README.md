@@ -5,7 +5,7 @@
 **A role-based financial management and accounting system for village-owned enterprises (BUMDes).**
 
 <p>
-  <img src="https://img.shields.io/badge/PHP-8.3+-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP" />
+  <img src="https://img.shields.io/badge/PHP-8.4.1+-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP" />
   <img src="https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel" />
   <img src="https://img.shields.io/badge/Livewire-4-FB70A9?style=for-the-badge&logo=livewire&logoColor=white" alt="Livewire" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
@@ -40,6 +40,7 @@ Teja Perceka digitizes the daily bookkeeping of a BUMDes (*Badan Usaha Milik Des
 - [Development](#development)
   - [Code Quality](#code-quality)
   - [Testing](#testing)
+- [License](#license)
 
 ---
 
@@ -47,6 +48,7 @@ Teja Perceka digitizes the daily bookkeeping of a BUMDes (*Badan Usaha Milik Des
 
 **Transaction recording**
 - Daily (or weekly, per unit) income entry by unit heads, using configurable revenue categories.
+- BUMDes-level income entry by the director, secretary, and treasurer.
 - Four category pricing models: price × quantity, flat rate, free-form amount, and yearly contracts (e.g. kiosk rentals).
 - Price management per category with price history and notifications when prices change.
 - Expense recording for both unit heads and BUMDes management (director, secretary, treasurer).
@@ -84,7 +86,7 @@ Teja Perceka digitizes the daily bookkeeping of a BUMDes (*Badan Usaha Milik Des
 
 | Layer | Technology |
 |-------|------------|
-| Language / Runtime | PHP ^8.3 |
+| Language / Runtime | PHP 8.4.1+ |
 | Framework | Laravel 13 |
 | UI framework | Livewire 4, Flux UI 2 (free) |
 | Authentication | Laravel Fortify (email verification, 2FA, passkeys) |
@@ -133,9 +135,9 @@ Key design points:
 |------------|-------------|-------------------|
 | `super_admin` | System administrator | User management, activity logs, impersonation |
 | `kepala_unit` | Business unit head | Record income/expenses, manage category prices, view and print reports |
-| `sekretaris` | BUMDes secretary | Record expenses, assets CRUD, reports, profit allocation (print) |
-| `bendahara` | BUMDes treasurer | Record expenses, assets CRUD, reports, profit allocation (print) |
-| `direktur_bumdes` | BUMDes director | Dashboard, unit account management, expenses, assets, reports (print) |
+| `sekretaris` | BUMDes secretary | Record income and expenses, assets CRUD, reports, profit allocation (print) |
+| `bendahara` | BUMDes treasurer | Record income and expenses, assets CRUD, reports, profit allocation (print) |
+| `direktur_bumdes` | BUMDes director | Dashboard, unit account management, income and expenses, assets, reports (print) |
 | `kepala_desa` | Village head | Dashboard, user management, read-only reports and assets |
 | `pengawas` | Supervisor | Dashboard, read-only reports and assets |
 
@@ -145,9 +147,9 @@ Key design points:
 
 ### Prerequisites
 
-- PHP **8.3+** with extensions required by Laravel (`mbstring`, `openssl`, `pdo`, `tokenizer`, `xml`, `ctype`, `json`, `fileinfo`) and `pdo_mysql`
+- PHP **8.4.1+** with `pdo_mysql` and the other extensions Laravel needs (`composer check-platform-reqs` lists any that are missing). `composer.json` allows `^8.3`, but `composer.lock` pins Symfony 8.1 packages that require 8.4.1. The dev dependencies also need `bcmath`.
 - [Composer](https://getcomposer.org/) 2.x
-- Node.js 20+ and npm
+- Node.js 20.19+ or 22.12+ (required by Vite 8) and npm
 - MySQL 8.0+ (or MariaDB 10.6+)
 - Redis server (the default `.env.example` uses `SESSION_DRIVER=redis`; see [Configuration](#configuration) to change this)
 
@@ -155,7 +157,7 @@ Key design points:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/wildannzm/teja-perceka.git
+git clone https://github.com/wildanzm/teja-perceka.git
 cd teja-perceka
 
 # 2. Create the MySQL database
@@ -177,30 +179,30 @@ npm install
 npm run build
 ```
 
-> **Important:** The repository's `.env.example` ships with `DB_CONNECTION=sqlite`. Update the database variables in `.env` **before** running `php artisan migrate`. The `composer setup` script runs migrations immediately, so use the manual steps above for MySQL.
-
+> [!IMPORTANT]
+> `.env.example` ships with `DB_CONNECTION=sqlite` and the MySQL variables commented out. Update the database variables in `.env` before running `php artisan migrate`. The `composer setup` script runs migrations right away, so follow the manual steps above for MySQL.
 
 ### Configuration
 
-All configuration is done in `.env`. The most relevant variables:
+All configuration lives in `.env`. The most relevant variables:
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `APP_NAME` | `Laravel` | Application name (set to `Teja Perceka`) |
-| `APP_ENV` / `APP_DEBUG` | `local` / `true` | Set `production` / `false` in production |
+| Variable | Value in `.env.example` | Notes |
+|----------|-------------------------|-------|
+| `APP_NAME` | `Laravel` | Set to `Teja Perceka` |
+| `APP_ENV` / `APP_DEBUG` | `local` / `true` | Use `production` / `false` in production |
 | `APP_URL` | `http://localhost` | Base URL |
-| `APP_LOCALE` | `en` in `.env.example` | The app config falls back to `id`; set `id` for the Indonesian UI |
-| `DB_CONNECTION` | `mysql` | Database driver (change from the `sqlite` value in `.env.example`) |
-| `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | MySQL host and port |
-| `DB_DATABASE` | `teja_perceka` | Database name |
-| `DB_USERNAME` / `DB_PASSWORD` | `root` / *(empty)* | Database credentials (use a dedicated user in production) |
+| `APP_LOCALE` | `en` | `config/app.php` falls back to `id`; set `id` for the Indonesian UI |
+| `DB_CONNECTION` | `sqlite` | Set to `mysql` |
+| `DB_HOST` / `DB_PORT` | commented out | Uncomment and use `127.0.0.1` / `3306` |
+| `DB_DATABASE` | commented out (`laravel`) | Use `teja_perceka` to match the database created above |
+| `DB_USERNAME` / `DB_PASSWORD` | commented out (`root` / empty) | Use a dedicated user in production |
 | `SESSION_DRIVER` | `redis` | Use `database` or `file` if Redis is unavailable |
-| `QUEUE_CONNECTION` | `database` | Queue backend (a worker is required for queued jobs/notifications) |
+| `QUEUE_CONNECTION` | `database` | A worker is required for queued jobs and notifications |
 | `CACHE_STORE` | `failover` | Cache backend |
 | `REDIS_CLIENT` / `REDIS_HOST` / `REDIS_PORT` | `predis` / `127.0.0.1` / `6379` | Redis connection |
 | `MAIL_*` | `log` mailer | Configure a real SMTP provider for email verification in production |
 
-**No Redis?** For a quick local start, set `SESSION_DRIVER=database` (or `file`) in `.env`.
+Without Redis, set `SESSION_DRIVER=database` (or `file`) in `.env` for a quick local start.
 
 ### Running the Application
 
@@ -222,7 +224,10 @@ npm run build
 
 ## Default Seeded Accounts
 
-`php artisan db:seed` creates one account per role. **All seeded accounts use the password `password`. Change or delete them before any real or public deployment.**
+`php artisan db:seed` creates the accounts below, one per role except unit heads, who get one per business unit.
+
+> [!WARNING]
+> All seeded accounts use the password `password`. Change or delete them before any real or public deployment.
 
 | Role | Email |
 |------|-------|
@@ -238,7 +243,7 @@ npm run build
 | Village Head | `kepaladesa@tejaperceka.test` |
 | Supervisor | `pengawas@tejaperceka.test` |
 
-Seeded business units: **Bukit Sampora** (`BS`), **Buper Ciranca** (`BC`), **Sawah Bengkok** (`SB`), **Situ Ciranca** (`SC`) with daily input, and **TPS** (`TPS`) with weekly input.
+Seeded business units: Bukit Sampora (`BS`), Buper Ciranca (`BC`), Sawah Bengkok (`SB`), and Situ Ciranca (`SC`) with daily input, and TPS (`TPS`) with weekly input.
 
 ---
 
@@ -251,7 +256,7 @@ teja-perceka/
 │   ├── Enums/                  # CategoryType, TransactionType
 │   ├── Http/
 │   │   ├── Controllers/        # ImpersonationController, ReportPreviewController
-│   │   ├── Middleware/         # SecurityHeaders
+│   │   ├── Middleware/         # EnsureSessionIsFresh, SecurityHeaders
 │   │   └── Responses/          # Login / passkey login responses
 │   ├── Livewire/               # Full-page components grouped by role/domain
 │   │   ├── Assets/  BumdesDirector/  Expenses/  ProfitLoss/  Reports/
@@ -269,7 +274,9 @@ teja-perceka/
 ├── lang/                       # Indonesian translations
 ├── resources/views/            # Blade + Livewire views, layouts, PDF templates
 ├── routes/                     # web.php, settings.php, console.php
-├── tests/Feature/              # Pest feature tests (auth, settings, security)
+├── tests/
+│   ├── Unit/                   # Database-free tests for enums, helpers, and architecture rules
+│   └── Feature/                # HTTP, Livewire, middleware, and accounting tests
 ├── composer.json
 ├── package.json
 ├── phpstan.neon
@@ -309,11 +316,35 @@ composer types:check   # Static analysis with PHPStan/Larastan (level 7)
 
 ### Testing
 
-Tests use [Pest](https://pestphp.com/) with an in-memory SQLite database (see `phpunit.xml`).
+The suite runs on [Pest](https://pestphp.com/) 4 (PHPUnit 12) against an in-memory SQLite database, so tests need neither MySQL nor Redis. `phpunit.xml` sets cache and session to the `array` driver, mail to the `array` mailer, the queue to `sync`, and bcrypt to 4 rounds. A run also fails on risky tests, warnings, notices, and deprecations.
 
 ```bash
-php artisan test       # Run the test suite only
-composer test          # Full gate: config clear, Pint check, PHPStan, then tests
+php artisan test                         # Run the test suite only
+php artisan test --testsuite=Unit        # Run only the Unit suite
+php artisan test --filter=VoucherNumber  # Run tests whose name matches
+composer test                            # Full gate: config clear, Pint check, PHPStan, then tests
 ```
 
-Current coverage focuses on authentication, two-factor challenge, email verification, password flows, profile updates, and security settings. Tests for the accounting engine (journals, vouchers, reports) are a recommended next step.
+#### Coverage
+
+`tests/Unit` boots no application and touches no database. `tests/Feature` boots the application and resets the database lazily with `LazilyRefreshDatabase`.
+
+| Area | Location | Covers |
+|------|----------|--------|
+| Authentication and settings | `Feature/Auth`, `Feature/Settings`, `Feature/Livewire/Settings`, `Feature/HomeTest.php` | Login (including passkeys and inactive users), two-factor, email verification, password confirmation, profile and security pages |
+| Session and headers | `Feature/Middleware` | Security headers, the CSP rules for Vite, forced logout when the session version changes |
+| Role access | `Feature/Authorization`, `Feature/Livewire/Dashboards` | 19 routes that admit their roles and return 403 to users without a role, the `/dashboard` redirect by role, unit head dashboards |
+| Recording | `Feature/Livewire/UnitHead`, `Feature/Livewire/Expenses`, `Feature/Livewire/Transactions/RecordIncomeTest.php` | Daily income, expenses, balanced journals, input validation |
+| Journals and vouchers | `Feature/Support/VoucherNumberTest.php`, `Feature/Livewire/Transactions/JournalTabTest.php` | Voucher numbering, insert-and-shift, gap closing, journal listing, search, deletion |
+| Reports | `Feature/Livewire/Reports`, `Feature/Livewire/ProfitLoss`, `Feature/Livewire/Revenue`, `Feature/Livewire/Transactions`, `Feature/Controllers/ReportPreviewControllerTest.php` | Trial balance, profit and loss, ledger, revenue and history recaps, profit allocation (apply and rollback), PDF previews and their access rules |
+| Cash and chart figures | `Feature/Support/BumdesCashBalanceTest.php`, `Feature/Traits` | Opening balance, net unit income, dashboard chart data |
+| Master data | `Feature/Livewire/Assets`, `Feature/Livewire/BumdesDirector`, `Feature/Livewire/UnitHead/ManageRevenueTest.php`, `Feature/Models` | Assets, unit head accounts, category prices and price notifications |
+| Helpers and conventions | `Unit/`, `Feature/Support/RoleLabelsTest.php` | `Rupiah`, `SafeDates`, `PdfExport`, enums, role labels, and architecture rules (string-backed enums, class suffixes, no debug calls) |
+
+Shared fixtures live in `tests/Pest.php`: `seedCoreBumdesData()`, `createUserWithRole()`, `createCoreAccounts()`, and the `role route access` and `protected routes` datasets. Tests for two-factor, email verification, and passkeys skip themselves when Fortify has that feature turned off.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
