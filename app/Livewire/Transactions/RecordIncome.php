@@ -13,6 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -44,8 +45,10 @@ class RecordIncome extends Component
 
     public bool $showDeleteModal = false;
 
+    #[Locked]
     public ?int $editingJournalId = null;
 
+    #[Locked]
     public ?int $deletingJournalId = null;
 
     public string $editDate = '';
@@ -192,49 +195,63 @@ class RecordIncome extends Component
             return;
         }
 
-        DB::beginTransaction();
+        $date = Carbon::parse($this->transactionDate);
+        $formattedDate = $date->format('Y-m-d');
 
         try {
-            $cashAccount = Account::where('code', '1-1100')->firstOrFail();
+            VoucherNumber::withScopeLocks([['DBM', $date->format('Y-m'), null]], function () use ($formattedDate, $validItems): void {
+                DB::transaction(function () use ($formattedDate, $validItems): void {
+                    $cashAccountId = (int) Account::where('code', '1-1100')->firstOrFail(['id'])->id;
+                    $voucherBatch = VoucherNumber::nextBatch('DBM', $formattedDate, count($validItems), null);
+                    $timestamp = now()->toDateTimeString();
 
-            $date = Carbon::parse($this->transactionDate);
-            $voucherBatch = VoucherNumber::nextBatch('DBM', $date->format('Y-m-d'), count($validItems), null);
+                    $rows = [];
 
-            foreach ($validItems as $index => $item) {
-                $itemAmount = (float) $item['amount'];
-                $voucherIdentifier = $voucherBatch[$index];
-                $description = $item['description'];
+                    foreach ($validItems as $index => $item) {
+                        $itemAmount = (float) $item['amount'];
+                        $voucherIdentifier = $voucherBatch[$index];
+                        $description = trim((string) $item['description']);
 
-                // 1. Debit to Cash (1-1100)
-                JournalEntry::create([
-                    'voucher_number' => $voucherIdentifier,
-                    'transaction_date' => $this->transactionDate,
-                    'description' => $description,
-                    'account_id' => $cashAccount->id,
-                    'debit' => $itemAmount,
-                    'credit' => 0,
-                    'daily_transaction_id' => null,
-                    'business_unit_id' => null,
-                ]);
+                        // 1. Debit to Cash (1-1100)
+                        $rows[] = [
+                            'voucher_number' => $voucherIdentifier,
+                            'transaction_date' => $formattedDate,
+                            'description' => $description,
+                            'account_id' => $cashAccountId,
+                            'debit' => $itemAmount,
+                            'credit' => 0,
+                            'daily_transaction_id' => null,
+                            'business_unit_id' => null,
+                            'created_at' => $timestamp,
+                            'updated_at' => $timestamp,
+                        ];
 
-                // 2. Credit to Revenue Account
-                JournalEntry::create([
-                    'voucher_number' => $voucherIdentifier,
-                    'transaction_date' => $this->transactionDate,
-                    'description' => $description,
-                    'account_id' => (int) $item['account_id'],
-                    'debit' => 0,
-                    'credit' => $itemAmount,
-                    'daily_transaction_id' => null,
-                    'business_unit_id' => null,
-                ]);
-            }
+                        // 2. Credit to Revenue Account
+                        $rows[] = [
+                            'voucher_number' => $voucherIdentifier,
+                            'transaction_date' => $formattedDate,
+                            'description' => $description,
+                            'account_id' => (int) $item['account_id'],
+                            'debit' => 0,
+                            'credit' => $itemAmount,
+                            'daily_transaction_id' => null,
+                            'business_unit_id' => null,
+                            'created_at' => $timestamp,
+                            'updated_at' => $timestamp,
+                        ];
+                    }
 
-            DB::commit();
-        } catch (\Throwable $e) {
-            DB::rollBack();
+                    JournalEntry::insert($rows);
+                });
+            });
+        } catch (\RuntimeException $e) {
             report($e);
             $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: $e->getMessage());
+
+            return;
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Terjadi kesalahan saat menyimpan data pendapatan.');
 
             return;
         }
@@ -247,23 +264,39 @@ class RecordIncome extends Component
         $this->showCreateModal = false;
     }
 
-    private function historyGroup(int $journalId)
+    private function historyGroup(int $journalId, bool $lockForUpdate = false)
     {
-        $anchor = JournalEntry::where('id', $journalId)
+        $anchorQuery = JournalEntry::where('id', $journalId)
             ->whereNull('business_unit_id')
             ->whereNull('daily_transaction_id')
-            ->where('voucher_number', 'like', 'DBM%')
-            ->first();
+            ->where('voucher_number', 'like', 'DBM%');
+
+        if ($lockForUpdate) {
+            $anchorQuery->lockForUpdate();
+        }
+
+        $anchor = $anchorQuery->first();
 
         if (! $anchor) {
             return collect();
         }
 
-        return JournalEntry::where('voucher_number', $anchor->voucher_number)
+        $monthStart = Carbon::parse($anchor->transaction_date)->startOfMonth();
+        $nextMonthStart = $monthStart->copy()->addMonth();
+
+        $groupQuery = JournalEntry::where('voucher_number', $anchor->voucher_number)
             ->whereNull('business_unit_id')
             ->whereNull('daily_transaction_id')
-            ->orderBy('id')
-            ->get();
+            ->where('transaction_date', '>=', $monthStart->format('Y-m-d'))
+            ->where('transaction_date', '<', $nextMonthStart->format('Y-m-d'))
+            ->where('description', $anchor->description)
+            ->orderBy('id');
+
+        if ($lockForUpdate) {
+            $groupQuery->lockForUpdate();
+        }
+
+        return $groupQuery->get();
     }
 
     public function editHistory(int $journalId): void
@@ -301,35 +334,84 @@ class RecordIncome extends Component
             'editAmount.min' => 'Nominal harus lebih dari 0.',
         ]);
 
-        $journals = $this->historyGroup((int) $this->editingJournalId);
-        if ($journals->isEmpty()) {
+        $anchor = JournalEntry::where('id', (int) $this->editingJournalId)
+            ->whereNull('business_unit_id')
+            ->whereNull('daily_transaction_id')
+            ->where('voucher_number', 'like', 'DBM%')
+            ->first();
+
+        if (! $anchor) {
             return;
         }
 
-        $prefix = VoucherNumber::prefixOf($journals->first()->voucher_number);
-        $oldMonth = substr((string) $journals->first()->transaction_date, 0, 7);
-        $newMonth = substr($validated['editDate'], 0, 7);
+        $newDate = Carbon::parse($validated['editDate'])->format('Y-m-d');
+        $newMonth = substr($newDate, 0, 7);
+        $anchorPrefix = VoucherNumber::prefixOf((string) $anchor->voucher_number);
+        $anchorMonth = Carbon::parse($anchor->transaction_date)->format('Y-m');
 
-        DB::transaction(function () use ($journals, $validated, $prefix, $oldMonth, $newMonth) {
-            $cashAccount = Account::where('code', '1-1100')->firstOrFail();
-
-            foreach ($journals as $j) {
-                $isCash = $j->debit > 0;
-                $j->update([
-                    'transaction_date' => $validated['editDate'],
-                    'description' => $validated['editDescription'],
-                    'account_id' => $isCash ? $cashAccount->id : (int) $validated['editAccountId'],
-                    'debit' => $isCash ? $validated['editAmount'] : 0,
-                    'credit' => $isCash ? 0 : $validated['editAmount'],
-                ]);
+        $scopes = [];
+        if ($anchorPrefix !== null) {
+            $scopes[] = [$anchorPrefix, $anchorMonth, null];
+            if ($newMonth !== $anchorMonth) {
+                $scopes[] = [$anchorPrefix, $newMonth, null];
             }
+        }
 
-            // Cross-month move leaves a gap behind: close it on both sides.
-            if ($prefix !== null && $newMonth !== $oldMonth) {
-                VoucherNumber::renumberScope($prefix, $oldMonth, null);
-                VoucherNumber::renumberScope($prefix, $newMonth, null);
-            }
-        });
+        try {
+            VoucherNumber::withScopeLocks($scopes, function () use ($validated, $newDate, $newMonth): void {
+                DB::transaction(function () use ($validated, $newDate, $newMonth): void {
+                    $journals = $this->historyGroup((int) $this->editingJournalId, lockForUpdate: true);
+                    if ($journals->isEmpty()) {
+                        return;
+                    }
+
+                    $prefix = VoucherNumber::prefixOf((string) $journals->first()->voucher_number);
+                    $oldDate = Carbon::parse($journals->first()->transaction_date)->format('Y-m-d');
+                    $oldMonth = substr($oldDate, 0, 7);
+                    $cashAccountId = (int) Account::where('code', '1-1100')->firstOrFail(['id'])->id;
+
+                    $targetVoucherNumber = ($prefix !== null && $newMonth !== $oldMonth)
+                        ? VoucherNumber::nextBatch($prefix, $newDate, 1, null)[0]
+                        : null;
+
+                    $description = trim($validated['editDescription']);
+
+                    foreach ($journals as $j) {
+                        $isCash = $j->debit > 0;
+                        $payload = [
+                            'transaction_date' => $newDate,
+                            'description' => $description,
+                            'account_id' => $isCash ? $cashAccountId : (int) $validated['editAccountId'],
+                            'debit' => $isCash ? $validated['editAmount'] : 0,
+                            'credit' => $isCash ? 0 : $validated['editAmount'],
+                        ];
+
+                        if ($targetVoucherNumber !== null) {
+                            $payload['voucher_number'] = $targetVoucherNumber;
+                        }
+
+                        $j->update($payload);
+                    }
+
+                    if ($prefix !== null && $newMonth !== $oldMonth) {
+                        VoucherNumber::renumberScope($prefix, $oldMonth, null);
+                        VoucherNumber::renumberScope($prefix, $newMonth, null);
+                    } elseif ($prefix !== null && $newDate !== $oldDate) {
+                        VoucherNumber::renumberScope($prefix, $newMonth, null);
+                    }
+                });
+            });
+        } catch (\RuntimeException $e) {
+            report($e);
+            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal memperbarui', text: $e->getMessage());
+
+            return;
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal memperbarui', text: 'Terjadi kesalahan saat memperbarui data pendapatan.');
+
+            return;
+        }
 
         $this->showEditModal = false;
         $this->reset(['editingJournalId', 'editAccountId', 'editDescription', 'editAmount', 'editDate']);
@@ -349,20 +431,41 @@ class RecordIncome extends Component
             return;
         }
 
-        $journals = $this->historyGroup($this->deletingJournalId);
-        if ($journals->isNotEmpty()) {
-            $prefix = VoucherNumber::prefixOf($journals->first()->voucher_number);
-            $month = substr((string) $journals->first()->transaction_date, 0, 7);
+        $anchor = JournalEntry::where('id', $this->deletingJournalId)
+            ->whereNull('business_unit_id')
+            ->whereNull('daily_transaction_id')
+            ->where('voucher_number', 'like', 'DBM%')
+            ->first();
 
-            DB::transaction(function () use ($journals, $prefix, $month) {
-                foreach ($journals as $j) {
-                    $j->delete();
-                }
+        if ($anchor) {
+            $anchorPrefix = VoucherNumber::prefixOf((string) $anchor->voucher_number);
+            $anchorMonth = Carbon::parse($anchor->transaction_date)->format('Y-m');
+            $scopes = $anchorPrefix !== null ? [[$anchorPrefix, $anchorMonth, null]] : [];
 
-                if ($prefix !== null) {
-                    VoucherNumber::renumberScope($prefix, $month, null);
-                }
-            });
+            try {
+                VoucherNumber::withScopeLocks($scopes, function (): void {
+                    DB::transaction(function (): void {
+                        $journals = $this->historyGroup((int) $this->deletingJournalId, lockForUpdate: true);
+                        if ($journals->isEmpty()) {
+                            return;
+                        }
+
+                        $prefix = VoucherNumber::prefixOf((string) $journals->first()->voucher_number);
+                        $month = Carbon::parse($journals->first()->transaction_date)->format('Y-m');
+
+                        JournalEntry::whereIn('id', $journals->pluck('id')->all())->delete();
+
+                        if ($prefix !== null) {
+                            VoucherNumber::renumberScope($prefix, $month, null);
+                        }
+                    });
+                });
+            } catch (\Throwable $e) {
+                report($e);
+                $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menghapus', text: 'Terjadi kesalahan saat menghapus data pendapatan.');
+
+                return;
+            }
         }
 
         $this->showDeleteModal = false;
@@ -389,32 +492,44 @@ class RecordIncome extends Component
     #[Computed]
     public function history()
     {
-        $query = JournalEntry::with('account')
+        [$rangeStart, $exclusiveEnd] = match ($this->filterMode) {
+            'monthly' => (function (): array {
+                $start = Carbon::parse(($this->filterMonth ?: date('Y-m')).'-01')->startOfMonth();
+
+                return [$start->format('Y-m-d'), $start->copy()->addMonth()->format('Y-m-d')];
+            })(),
+            'semester' => (function (): array {
+                $year = (int) ($this->filterSemesterYear ?: date('Y'));
+                $startMonth = $this->filterSemester === '1' ? 1 : 7;
+                $start = Carbon::create($year, $startMonth, 1)->startOfMonth();
+
+                return [$start->format('Y-m-d'), $start->copy()->addMonths(6)->format('Y-m-d')];
+            })(),
+            'yearly' => (function (): array {
+                $year = (int) ($this->filterYear ?: date('Y'));
+                $start = Carbon::create($year, 1, 1)->startOfDay();
+
+                return [$start->format('Y-m-d'), $start->copy()->addYear()->format('Y-m-d')];
+            })(),
+            default => (function (): array {
+                $start = Carbon::parse($this->filterDate ?: Carbon::today()->format('Y-m-d'))->startOfDay();
+
+                return [$start->format('Y-m-d'), $start->copy()->addDay()->format('Y-m-d')];
+            })(),
+        };
+
+        return JournalEntry::query()
+            ->select(['id', 'voucher_number', 'transaction_date', 'description', 'account_id', 'credit', 'business_unit_id'])
+            ->with('account:id,code,name')
             ->whereNull('business_unit_id')
             ->whereNull('daily_transaction_id')
             ->where('voucher_number', 'like', 'DBM%')
-            ->where('credit', '>', 0);
-
-        match ($this->filterMode) {
-            'daily' => $query->whereDate('transaction_date', $this->filterDate ?: Carbon::today()->format('Y-m-d')),
-            'monthly' => $query->whereBetween('transaction_date', [
-                Carbon::parse(($this->filterMonth ?: date('Y-m')).'-01')->startOfMonth()->format('Y-m-d'),
-                Carbon::parse(($this->filterMonth ?: date('Y-m')).'-01')->endOfMonth()->format('Y-m-d'),
-            ]),
-            'semester' => $query->whereBetween('transaction_date', [
-                Carbon::create((int) ($this->filterSemesterYear ?: date('Y')), $this->filterSemester === '1' ? 1 : 7, 1)->startOfMonth()->format('Y-m-d'),
-                Carbon::create((int) ($this->filterSemesterYear ?: date('Y')), $this->filterSemester === '1' ? 6 : 12, 1)->endOfMonth()->format('Y-m-d'),
-            ]),
-            'yearly' => $query->whereBetween('transaction_date', [
-                Carbon::create((int) ($this->filterYear ?: date('Y')), 1, 1)->startOfDay()->format('Y-m-d'),
-                Carbon::create((int) ($this->filterYear ?: date('Y')), 12, 31)->endOfDay()->format('Y-m-d'),
-            ]),
-            default => null,
-        };
-
-        $rows = $query->orderBy('transaction_date', 'asc')->orderBy('id', 'asc')->get();
-
-        return $rows;
+            ->where('credit', '>', 0)
+            ->where('transaction_date', '>=', $rangeStart)
+            ->where('transaction_date', '<', $exclusiveEnd)
+            ->orderBy('transaction_date')
+            ->orderBy('id')
+            ->get();
     }
 
     #[Computed]
@@ -423,15 +538,37 @@ class RecordIncome extends Component
         return (float) $this->history->sum('credit');
     }
 
-    public function render()
+    #[Computed]
+    public function revenueAccounts()
     {
-        $revenueAccounts = Account::whereIn('type', ['pendapatan', 'pendapatan_lain'])
+        return Account::query()
+            ->select(['id', 'code', 'name'])
+            ->whereIn('type', ['pendapatan', 'pendapatan_lain'])
             ->where('code', '!=', '4-4000')
             ->orderBy('code')
             ->get();
+    }
 
+    /**
+     * @return list<array{id: string, label: string}>
+     */
+    #[Computed]
+    public function revenueAccountOptions(): array
+    {
+        return $this->revenueAccounts
+            ->map(fn (Account $account): array => [
+                'id' => (string) $account->id,
+                'label' => $account->code.' - '.$account->name,
+            ])
+            ->values()
+            ->all();
+    }
+
+    public function render()
+    {
         return view('livewire.transactions.record-income', [
-            'revenueAccounts' => $revenueAccounts,
+            'revenueAccounts' => $this->revenueAccounts,
+            'revenueAccountOptions' => $this->revenueAccountOptions,
             'history' => $this->history,
             'historyTotal' => $this->historyTotal,
         ]);

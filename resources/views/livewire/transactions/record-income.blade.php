@@ -319,7 +319,7 @@
 
                         <div class="space-y-3">
                             @foreach($items as $index => $item)
-                                <div class="p-3 border border-zinc-200 rounded-xl space-y-3 bg-zinc-50/50">
+                                <div wire:key="income-item-{{ $index }}" class="p-3 border border-zinc-200 rounded-xl space-y-3 bg-zinc-50/50">
                                     <div class="flex items-center justify-between">
                                         <span class="text-xs font-bold text-zinc-600 uppercase">Item {{ $index + 1 }}</span>
                                         @if(count($items) > 1)
@@ -337,11 +337,7 @@
                                         <div x-data="{
                                             open: false,
                                             selectedId: @entangle('items.'.$index.'.account_id'),
-                                            options: [
-                                                @foreach($revenueAccounts as $account)
-                                                { id: '{{ $account->id }}', label: '{{ $account->code }} - {{ $account->name }}' },
-                                                @endforeach
-                                            ],
+                                            options: @js($revenueAccountOptions),
                                             get selectedLabel() {
                                                 const selected = this.options.find(o => o.id == this.selectedId);
                                                 return selected ? selected.label : 'Pilih akun pendapatan';
@@ -422,7 +418,9 @@
                                     Batal
                                 </button>
                                 <button type="submit"
-                                    class="flex-1 sm:flex-none px-5 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition-colors shadow-sm">
+                                    wire:loading.attr="disabled"
+                                    wire:target="submit"
+                                    class="flex-1 sm:flex-none px-5 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl transition-colors shadow-sm">
                                     Simpan Pendapatan
                                 </button>
                             </div>
@@ -493,11 +491,7 @@
                             <div x-data="{
                                 open: false,
                                 selectedId: @entangle('editAccountId'),
-                                options: [
-                                    @foreach($revenueAccounts as $account)
-                                    { id: '{{ $account->id }}', label: '{{ $account->code }} - {{ $account->name }}' },
-                                    @endforeach
-                                ],
+                                options: @js($revenueAccountOptions),
                                 get selectedLabel() {
                                     const selected = this.options.find(o => o.id == this.selectedId);
                                     return selected ? selected.label : 'Pilih akun pendapatan';
@@ -563,7 +557,9 @@
                                 Batal
                             </button>
                             <button type="submit"
-                                class="flex-1 sm:flex-none px-5 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition-colors shadow-sm">
+                                wire:loading.attr="disabled"
+                                wire:target="updateHistory"
+                                class="flex-1 sm:flex-none px-5 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl transition-colors shadow-sm">
                                 Simpan Perubahan
                             </button>
                         </div>

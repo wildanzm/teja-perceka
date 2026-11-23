@@ -3,19 +3,34 @@
 namespace App\Support;
 
 use App\Models\JournalEntry;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Single source of truth for voucher number sequencing.
+ * Single source of truth for chronological voucher number sequencing.
  *
- * Scope: prefix + YYYY-MM(date) + business_unit_id.
- * Insert-and-shift: a new voucher takes its chronological slot by date,
- * later vouchers shift by +N so date and number order always agree.
+ * Scope: prefix + YYYY-MM(transaction_date) + business_unit_id.
+ * New vouchers take their chronological slot by date while later vouchers
+ * shift forward so date order and sequence numbers always stay aligned.
  */
 class VoucherNumber
 {
+    private const SEQUENCE_PAD_LENGTH = 3;
+
+    private const LOCK_TTL_SECONDS = 15;
+
+    private const LOCK_WAIT_SECONDS = 10;
+
+    private const BULK_UPDATE_CHUNK_SIZE = 200;
+
+    /** @var array<string, bool> */
+    private static array $heldLocks = [];
+
     /**
+     * Reserve a single chronological voucher number for the given scope.
+     *
      * @return array{prefix: string, number: string, sequence: int}
      */
     public static function next(string $prefix, string $date, ?int $businessUnitId = null): array
@@ -25,93 +40,141 @@ class VoucherNumber
         return [
             'prefix' => $prefix,
             'number' => $number,
-            'sequence' => (int) substr($number, strlen($prefix)),
+            'sequence' => (int) self::sequenceOf($number, $prefix),
         ];
     }
 
     /**
-     * Extract the letter prefix of a voucher number (e.g. DSB003 -> DSB).
-     * Returns null for non-standard formats (e.g. ADJ-...), which are skipped.
+     * Extract the alphabetic prefix of a standard voucher number (e.g. DSB003 -> DSB).
+     * Returns null for non-standard formats (e.g. ADJ-001).
      */
     public static function prefixOf(string $voucherNumber): ?string
     {
-        if (! preg_match('/^([A-Z]+)(\d+)$/', $voucherNumber, $m)) {
+        if (! preg_match('/^([A-Z]+)(\d+)$/', $voucherNumber, $matches)) {
             return null;
         }
 
-        return $m[1];
+        return $matches[1];
     }
 
     /**
-     * Close numbering gaps in one scope (prefix + YYYY-MM + unit) so vouchers
-     * stay exactly 001..N in chronological order. Called after every delete
-     * or cross-month move. Scopes that are already sequential are untouched.
+     * Extract the integer sequence of a voucher belonging to a known prefix.
+     * Supports prefixes containing digits or hyphens (e.g. alphanumeric unit codes).
+     */
+    public static function sequenceOf(string $voucherNumber, string $prefix): ?int
+    {
+        if ($prefix === '' || ! str_starts_with($voucherNumber, $prefix)) {
+            return null;
+        }
+
+        $suffix = substr($voucherNumber, strlen($prefix));
+
+        if ($suffix === '' || ! ctype_digit($suffix)) {
+            return null;
+        }
+
+        return (int) $suffix;
+    }
+
+    /**
+     * Serialize voucher reads, renumbering, and writes across one or more scopes
+     * ([prefix, YYYY-MM, unitId]). Lock keys are sorted deterministically to
+     * prevent deadlocks and are re-entrant within the same PHP process.
+     *
+     * @template T
+     *
+     * @param  array<int, array{0: string, 1: string, 2: ?int}>  $scopes
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withScopeLocks(array $scopes, callable $callback): mixed
+    {
+        $keys = [];
+
+        foreach ($scopes as [$prefix, $month, $unitId]) {
+            $key = sprintf('voucher_number:%s:%s:%s', $prefix, $month, $unitId ?? 'bumdes');
+
+            if (! isset(self::$heldLocks[$key])) {
+                $keys[$key] = true;
+            }
+        }
+
+        if ($keys === []) {
+            return $callback();
+        }
+
+        $sortedKeys = array_keys($keys);
+        sort($sortedKeys);
+
+        $runner = $callback;
+
+        foreach (array_reverse($sortedKeys) as $key) {
+            $next = $runner;
+            $runner = static function () use ($key, $next): mixed {
+                return Cache::lock($key, self::LOCK_TTL_SECONDS)
+                    ->block(self::LOCK_WAIT_SECONDS, static function () use ($key, $next): mixed {
+                        self::$heldLocks[$key] = true;
+
+                        try {
+                            return $next();
+                        } finally {
+                            unset(self::$heldLocks[$key]);
+                        }
+                    });
+            };
+        }
+
+        return $runner();
+    }
+
+    /**
+     * Close numbering gaps and restore strict chronological order within a scope
+     * (prefix + YYYY-MM + unit). Already-sequential scopes are untouched.
      */
     public static function renumberScope(string $prefix, string $month, ?int $unitId = null): void
     {
-        $monthStart = $month.'-01';
-        $monthEnd = Carbon::parse($monthStart)->endOfMonth()->format('Y-m-d');
+        self::withScopeLocks([[$prefix, $month, $unitId]], function () use ($prefix, $month, $unitId): void {
+            $monthStart = $month.'-01';
 
-        $rows = JournalEntry::where('voucher_number', 'like', $prefix.'%')
-            ->whereDate('transaction_date', '>=', $monthStart)
-            ->whereDate('transaction_date', '<=', $monthEnd)
-            ->when($unitId !== null,
-                fn ($query) => $query->where('business_unit_id', $unitId),
-                fn ($query) => $query->whereNull('business_unit_id'))
-            ->lockForUpdate()
-            ->orderBy('transaction_date')
-            ->orderBy('id')
-            ->get(['id', 'voucher_number', 'transaction_date', 'daily_transaction_id', 'description'])
-            ->filter(fn ($row) => self::prefixOf((string) $row->voucher_number) === $prefix);
+            $rows = self::scopedQuery($prefix, $month, $unitId)
+                ->lockForUpdate()
+                ->orderBy('transaction_date')
+                ->orderBy('id')
+                ->get(['id', 'voucher_number', 'transaction_date', 'daily_transaction_id', 'description'])
+                ->filter(fn (JournalEntry $row): bool => self::sequenceOf((string) $row->voucher_number, $prefix) !== null);
 
-        $pairs = $rows
-            ->groupBy(fn ($row) => $row->voucher_number.'|'.($row->daily_transaction_id ?? 'null').'|'.$row->description)
-            ->map(fn ($group) => [
-                'ids' => $group->pluck('id')->all(),
-                'old' => $group->first()->voucher_number,
-                'date' => $group->min('transaction_date'),
-                'firstId' => $group->min('id'),
-            ])
-            ->sortBy([['date', 'asc'], ['firstId', 'asc']])
-            ->values();
+            $pairs = $rows
+                ->groupBy(fn (JournalEntry $row): string => $row->voucher_number.'|'.($row->daily_transaction_id ?? 'null').'|'.$row->description)
+                ->map(fn ($group): array => [
+                    'ids' => $group->pluck('id')->map(fn ($id): int => (int) $id)->all(),
+                    'old' => (string) $group->first()->voucher_number,
+                    'date' => Carbon::parse($group->min('transaction_date'))->format('Y-m-d'),
+                    'firstId' => (int) $group->min('id'),
+                ])
+                ->sortBy([['date', 'asc'], ['firstId', 'asc']])
+                ->values();
 
-        $baseOffset = 0;
-        if ($prefix === 'DBM' && BumdesCashBalance::getOpeningBalance($monthStart) > 0) {
-            $baseOffset = 1;
-        }
+            $baseOffset = self::openingBalanceOffset($prefix, $monthStart);
 
-        // Compute every target number first, then apply. Writing inside the loop let a
-        // group whose old number already equalled its new number be skipped while a
-        // different group was simultaneously assigned that same number, producing two
-        // distinct vouchers sharing one number in the same month.
-        $assignments = [];
-        $taken = [];
+            /** @var array<string, list<int>> $assignments */
+            $assignments = [];
 
-        foreach ($pairs as $index => $pair) {
-            $new = $prefix.str_pad($index + 1 + $baseOffset, 3, '0', STR_PAD_LEFT);
+            foreach ($pairs as $index => $pair) {
+                $targetNumber = self::formatNumber($prefix, $index + 1 + $baseOffset);
 
-            if (isset($taken[$new])) {
-                // Should not happen with positional numbering, but a collision here would
-                // silently merge two vouchers, so make it impossible rather than hoped-for.
-                continue;
+                if ($pair['old'] !== $targetNumber) {
+                    $assignments[$targetNumber] = $pair['ids'];
+                }
             }
 
-            $taken[$new] = true;
-
-            if ($pair['old'] !== $new) {
-                $assignments[$new] = $pair['ids'];
-            }
-        }
-
-        foreach ($assignments as $new => $ids) {
-            JournalEntry::whereIn('id', $ids)->update(['voucher_number' => $new]);
-        }
+            self::bulkUpdateVoucherNumbers($assignments);
+        });
     }
 
     /**
-     * Reserve $count sequential numbers at the chronological position.
+     * Reserve $count sequential voucher numbers at their chronological slot.
      *
-     * @return string[]
+     * @return list<string>
      */
     public static function nextBatch(string $prefix, string $date, int $count, ?int $businessUnitId = null): array
     {
@@ -119,99 +182,223 @@ class VoucherNumber
             throw new \InvalidArgumentException('Batch voucher minimal 1.');
         }
 
-        return DB::transaction(function () use ($prefix, $date, $count, $businessUnitId) {
-            $day = Carbon::parse($date)->format('Y-m-d');
+        $day = Carbon::parse($date)->format('Y-m-d');
+        $month = substr($day, 0, 7);
 
-            $query = JournalEntry::where('voucher_number', 'like', $prefix.'%')
-                ->whereDate('transaction_date', '>=', substr($day, 0, 7).'-01')
-                ->whereDate('transaction_date', '<', Carbon::parse($day)->startOfMonth()->addMonth()->format('Y-m-d'))
-                ->lockForUpdate();
+        return self::withScopeLocks([[$prefix, $month, $businessUnitId]], function () use ($prefix, $day, $month, $count, $businessUnitId): array {
+            return DB::transaction(function () use ($prefix, $day, $month, $count, $businessUnitId): array {
+                $rows = self::scopedQuery($prefix, $month, $businessUnitId)
+                    ->lockForUpdate()
+                    ->orderBy('transaction_date')
+                    ->orderBy('id')
+                    ->get(['id', 'voucher_number', 'transaction_date', 'daily_transaction_id', 'description', 'debit']);
 
-            if ($businessUnitId !== null) {
-                $query->where('business_unit_id', $businessUnitId);
-            } else {
-                $query->whereNull('business_unit_id');
-            }
+                /** @var array<string, array{date: string, ids: list<int>, combos: array<string, true>, debitCount: int}> $vouchers */
+                $vouchers = [];
 
-            // One voucher = one voucher_number (possibly many debit/credit rows), ordered chronologically.
-            // Identity of a logical voucher: same number + same daily + same
-            // description. Every writer in this codebase stores one
-            // description per voucher, so more than one combination means rows
-            // of distinct transactions got merged under one number.
-            $vouchers = [];
-            foreach ((clone $query)->orderBy('transaction_date')->orderBy('id')->get(['id', 'voucher_number', 'transaction_date', 'daily_transaction_id', 'description']) as $row) {
-                if (self::prefixOf((string) $row->voucher_number) !== $prefix) {
-                    continue;
+                foreach ($rows as $row) {
+                    $voucherNumber = (string) $row->voucher_number;
+
+                    if (self::sequenceOf($voucherNumber, $prefix) === null) {
+                        continue;
+                    }
+
+                    $vouchers[$voucherNumber]['date'] ??= Carbon::parse($row->transaction_date)->format('Y-m-d');
+                    $vouchers[$voucherNumber]['ids'][] = (int) $row->id;
+                    $vouchers[$voucherNumber]['combos'][($row->daily_transaction_id ?? 'null').'|'.$row->description] = true;
+                    $vouchers[$voucherNumber]['debitCount'] ??= 0;
+
+                    if ((float) $row->debit > 0) {
+                        $vouchers[$voucherNumber]['debitCount']++;
+                    }
                 }
 
-                $key = $row->voucher_number;
-                $vouchers[$key]['date'] ??= Carbon::parse($row->transaction_date)->format('Y-m-d');
-                $vouchers[$key]['ids'][] = $row->id;
-                $vouchers[$key]['combos'][$row->daily_transaction_id.'|'.$row->description] = true;
-            }
-
-            // Never silently grow a corruption: one voucher shared by several
-            // transactions means numbering already broke.
-            foreach ($vouchers as $number => $voucher) {
-                if (count($voucher['combos'] ?? []) > 1) {
-                    throw new \RuntimeException(
-                        "Duplicate voucher {$number} shared by several transactions. "
-                        .'Silakan perbaiki data jurnal secara manual.'
-                    );
+                // Refuse to compound an existing corruption where two distinct
+                // transactions already share one voucher number in this scope
+                // (even when both transactions happen to have the same description).
+                foreach ($vouchers as $number => $voucher) {
+                    if (count($voucher['combos']) > 1 || $voucher['debitCount'] > 1) {
+                        throw new \RuntimeException(
+                            "Duplicate voucher {$number} shared by several transactions. "
+                            .'Silakan perbaiki data jurnal secara manual.'
+                        );
+                    }
                 }
-            }
-            $ordered = array_values($vouchers);
 
-            // Base offset: if BUMDes has prior cash balance, reserve DBM001 for Saldo Kas
-            $baseOffset = 0;
-            if ($prefix === 'DBM') {
-                $monthStart = substr($day, 0, 7).'-01';
-                if (BumdesCashBalance::getOpeningBalance($monthStart) > 0) {
-                    $baseOffset = 1;
-                }
-            }
+                $orderedKeys = array_keys($vouchers);
+                $ordered = array_values($vouchers);
+                $sequences = array_map(
+                    fn (string $key): int => (int) self::sequenceOf($key, $prefix),
+                    $orderedKeys
+                );
 
-            // Insertion rank: after the last voucher with an older date.
-            $k = 0;
-            foreach ($ordered as $voucher) {
-                if ($voucher['date'] < $day) {
-                    $k++;
+                $baseOffset = self::openingBalanceOffset($prefix, $month.'-01');
+                $insertIndex = self::findInsertionRank($ordered, $day);
+
+                /** @var array<string, list<int>> $assignments */
+                $assignments = [];
+
+                if (! self::isStrictlyAscending($sequences)) {
+                    // Existing sequences are out of chronological order: normalize every
+                    // voucher into its exact positional slot so shifts can never collide.
+                    foreach ($ordered as $i => $voucher) {
+                        $targetSeq = $i < $insertIndex
+                            ? $baseOffset + $i + 1
+                            : $baseOffset + $i + 1 + $count;
+                        $targetNumber = self::formatNumber($prefix, $targetSeq);
+
+                        if ($orderedKeys[$i] !== $targetNumber) {
+                            $assignments[$targetNumber] = $voucher['ids'];
+                        }
+                    }
+
+                    $startSequence = $baseOffset + $insertIndex + 1;
                 } else {
-                    break;
+                    for ($i = count($ordered) - 1; $i >= $insertIndex; $i--) {
+                        $targetNumber = self::formatNumber($prefix, $sequences[$i] + $count);
+                        $assignments[$targetNumber] = $ordered[$i]['ids'];
+                    }
+
+                    $maxExisting = $sequences !== [] ? max($sequences) : 0;
+                    $isAppend = $insertIndex >= count($ordered);
+                    $base = $isAppend
+                        ? max($maxExisting, $baseOffset + $insertIndex)
+                        : $sequences[$insertIndex];
+
+                    $startSequence = $isAppend ? $base + 1 : $base;
                 }
-            }
 
-            // Shift backwards (largest first) to avoid name collisions.
-            for ($i = count($ordered) - 1; $i >= $k; $i--) {
-                $old = (int) substr(array_keys($vouchers)[$i], strlen($prefix));
-                JournalEntry::whereIn('id', $ordered[$i]['ids'])
-                    ->update(['voucher_number' => $prefix.str_pad($old + $count, 3, '0', STR_PAD_LEFT)]);
-            }
+                self::bulkUpdateVoucherNumbers($assignments);
 
-            // Pure appends continue after the highest existing number so gaps
-            // left by deletions can never collide. Middle inserts take over
-            // the slot number vacated by the shifted voucher — using the
-            // positional index here collides with an existing number whenever
-            // an earlier deletion left a gap in the sequence.
-            $maxExisting = 0;
-            foreach (array_keys($vouchers) as $key) {
-                $maxExisting = max($maxExisting, (int) substr($key, strlen($prefix)));
-            }
-            $isAppend = $k >= count($ordered);
-            $base = $isAppend
-                ? max($maxExisting, $baseOffset + $k)
-                : (int) substr(array_keys($vouchers)[$k], strlen($prefix));
+                $numbers = [];
+                for ($i = 0; $i < $count; $i++) {
+                    $numbers[] = self::formatNumber($prefix, $startSequence + $i);
+                }
 
-            // Middle inserts reuse the number vacated by the shift above,
-            // appends continue after the highest number.
-            $start = $isAppend ? $base + 1 : $base;
-
-            $numbers = [];
-            for ($i = 0; $i < $count; $i++) {
-                $numbers[] = $prefix.str_pad($start + $i, 3, '0', STR_PAD_LEFT);
-            }
-
-            return $numbers;
+                return $numbers;
+            });
         });
+    }
+
+    /**
+     * Build a SARGable monthly scope query (uses half-open date bounds so B-tree
+     * indexes on transaction_date remain usable on MySQL, PostgreSQL, and SQLite).
+     *
+     * @return Builder<JournalEntry>
+     */
+    private static function scopedQuery(string $prefix, string $month, ?int $unitId): Builder
+    {
+        $monthStart = $month.'-01';
+        $nextMonthStart = Carbon::parse($monthStart)->addMonth()->format('Y-m-d');
+
+        return JournalEntry::query()
+            ->where('voucher_number', 'like', $prefix.'%')
+            ->where('transaction_date', '>=', $monthStart)
+            ->where('transaction_date', '<', $nextMonthStart)
+            ->when(
+                $unitId !== null,
+                fn (Builder $query): Builder => $query->where('business_unit_id', $unitId),
+                fn (Builder $query): Builder => $query->whereNull('business_unit_id')
+            );
+    }
+
+    /**
+     * Reserve DBM001 for BUMDes opening cash balance when a prior balance exists.
+     */
+    private static function openingBalanceOffset(string $prefix, string $monthStart): int
+    {
+        if ($prefix === 'DBM' && BumdesCashBalance::getOpeningBalance($monthStart) > 0) {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    /**
+     * Find the chronological slot index right after the last voucher dated before $day.
+     *
+     * @param  list<array{date: string, ids: list<int>, combos: array<string, true>, debitCount: int}>  $ordered
+     */
+    private static function findInsertionRank(array $ordered, string $day): int
+    {
+        $rank = 0;
+
+        foreach ($ordered as $voucher) {
+            if ($voucher['date'] < $day) {
+                $rank++;
+            } else {
+                break;
+            }
+        }
+
+        return $rank;
+    }
+
+    /**
+     * @param  list<int>  $sequences
+     */
+    private static function isStrictlyAscending(array $sequences): bool
+    {
+        for ($i = 1, $total = count($sequences); $i < $total; $i++) {
+            if ($sequences[$i] <= $sequences[$i - 1]) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function formatNumber(string $prefix, int $sequence): string
+    {
+        return $prefix.str_pad((string) $sequence, self::SEQUENCE_PAD_LENGTH, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Apply voucher number reassignments using chunked parameterized CASE updates
+     * instead of N+1 individual UPDATE queries while holding scope locks.
+     *
+     * @param  array<string, list<int>>  $assignments
+     */
+    private static function bulkUpdateVoucherNumbers(array $assignments): void
+    {
+        if ($assignments === []) {
+            return;
+        }
+
+        /** @var array<int, string> $rowUpdates */
+        $rowUpdates = [];
+
+        foreach ($assignments as $voucherNumber => $ids) {
+            foreach ($ids as $id) {
+                $rowUpdates[(int) $id] = $voucherNumber;
+            }
+        }
+
+        $table = (new JournalEntry)->getTable();
+        $timestamp = now()->toDateTimeString();
+
+        foreach (array_chunk($rowUpdates, self::BULK_UPDATE_CHUNK_SIZE, true) as $chunk) {
+            $cases = [];
+            $bindings = [];
+            $ids = [];
+
+            foreach ($chunk as $id => $voucherNumber) {
+                $cases[] = 'WHEN ? THEN ?';
+                $bindings[] = $id;
+                $bindings[] = $voucherNumber;
+                $ids[] = $id;
+            }
+
+            $bindings[] = $timestamp;
+            $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+            $sql = sprintf(
+                'UPDATE %s SET voucher_number = CASE id %s END, updated_at = ? WHERE id IN (%s)',
+                $table,
+                implode(' ', $cases),
+                $placeholders
+            );
+
+            DB::update($sql, [...$bindings, ...$ids]);
+        }
     }
 }

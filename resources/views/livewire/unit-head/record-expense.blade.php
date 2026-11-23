@@ -329,14 +329,14 @@
                                     x-ref="dateInput"
                                     class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors" />
                             </div>
-                            @error('transaction_date')
+                            @error('transactionDate')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div class="space-y-3">
                             @foreach($items as $index => $item)
-                                <div class="p-3 border border-zinc-200 rounded-xl space-y-3 bg-zinc-50/50">
+                                <div wire:key="expense-item-{{ $index }}" class="p-3 border border-zinc-200 rounded-xl space-y-3 bg-zinc-50/50">
                                     <div class="flex items-center justify-between">
                                         <span class="text-xs font-bold text-zinc-600 uppercase">Item {{ $index + 1 }}</span>
                                         @if(count($items) > 1)
@@ -354,11 +354,7 @@
                                         <div x-data="{
                                             open: false,
                                             selectedId: @entangle('items.'.$index.'.account_id'),
-                                            options: [
-                                                @foreach($expenseAccounts as $account)
-                                                { id: '{{ $account->id }}', label: '{{ $account->code }} - {{ $account->name }}' },
-                                                @endforeach
-                                            ],
+                                            options: @js($expenseAccountOptions),
                                             get selectedLabel() {
                                                 const selected = this.options.find(o => o.id == this.selectedId);
                                                 return selected ? selected.label : 'Pilih jenis biaya';
@@ -439,7 +435,9 @@
                                     Batal
                                 </button>
                                 <button type="submit"
-                                    class="flex-1 sm:flex-none px-5 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition-colors shadow-sm">
+                                    wire:loading.attr="disabled"
+                                    wire:target="submit"
+                                    class="flex-1 sm:flex-none px-5 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl transition-colors shadow-sm">
                                     Simpan Pengeluaran
                                 </button>
                             </div>
@@ -520,11 +518,7 @@
                             <div x-data="{
                                 open: false,
                                 selectedId: @entangle('editAccountId'),
-                                options: [
-                                    @foreach($expenseAccounts as $account)
-                                    { id: '{{ $account->id }}', label: '{{ $account->code }} - {{ $account->name }}' },
-                                    @endforeach
-                                ],
+                                options: @js($expenseAccountOptions),
                                 get selectedLabel() {
                                     const selected = this.options.find(o => o.id == this.selectedId);
                                     return selected ? selected.label : 'Pilih jenis biaya';
@@ -579,7 +573,9 @@
                                 Batal
                             </button>
                             <button type="submit"
-                                class="flex-1 sm:flex-none px-5 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition-colors shadow-sm">
+                                wire:loading.attr="disabled"
+                                wire:target="updateHistory"
+                                class="flex-1 sm:flex-none px-5 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl transition-colors shadow-sm">
                                 Perbarui
                             </button>
                         </div>

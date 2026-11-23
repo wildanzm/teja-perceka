@@ -25,6 +25,7 @@ class RecordDailyTransaction extends Component
     #[Locked]
     public ?int $unitId = null;
 
+    #[Locked]
     public ?BusinessUnit $unit = null;
 
     public string $transactionDate = '';
@@ -308,56 +309,55 @@ class RecordDailyTransaction extends Component
 
     private function executeCreate()
     {
-        DB::beginTransaction();
+        $date = Carbon::parse($this->transactionDate);
+        $prefix = 'D'.strtoupper($this->unit->code ?? 'XX');
 
         try {
-            $transaction = DailyTransaction::create([
-                'business_unit_id' => $this->unitId,
-                'user_id' => Auth::id(),
-                'transaction_date' => $this->transactionDate,
-                'end_date' => $this->endDate,
-                'total_income' => $this->totalIncome,
-            ]);
+            VoucherNumber::withScopeLocks([[$prefix, $date->format('Y-m'), $this->unitId]], function () use ($date): void {
+                DB::transaction(function () use ($date): void {
+                    $transaction = DailyTransaction::create([
+                        'business_unit_id' => $this->unitId,
+                        'user_id' => Auth::id(),
+                        'transaction_date' => $this->transactionDate,
+                        'end_date' => $this->endDate,
+                        'total_income' => $this->totalIncome,
+                    ]);
 
-            $date = Carbon::parse($this->transactionDate);
+                    foreach ($this->inputs as $id => $input) {
+                        $subtotal = $input['subtotal'];
+                        if ($subtotal > 0) {
+                            $category = $this->categoryList->get($id);
+                            $unitPrice = 0;
+                            $quantity = null;
 
-            foreach ($this->inputs as $id => $input) {
-                $subtotal = $input['subtotal'];
-                if ($subtotal > 0) {
-                    $category = $this->categoryList->get($id);
-                    $unitPrice = 0;
-                    $quantity = null;
+                            if ($category->type->usesQuantity()) {
+                                $quantity = (int) $input['quantity'];
+                                $unitPrice = $category->priceAt($date);
+                            } elseif ($category->type === CategoryType::Flat) {
+                                $unitPrice = $category->priceAt($date);
+                            }
 
-                    if ($category->type->usesQuantity()) {
-                        $quantity = (int) $input['quantity'];
-                        $unitPrice = $category->priceAt($date);
-                    } elseif ($category->type === CategoryType::Flat) {
-                        $unitPrice = $category->priceAt($date);
+                            TransactionItem::create([
+                                'daily_transaction_id' => $transaction->id,
+                                'transaction_category_id' => $id,
+                                'quantity' => $quantity,
+                                'unit_price' => $unitPrice,
+                                'subtotal' => $subtotal,
+                            ]);
+                        }
                     }
 
-                    TransactionItem::create([
-                        'daily_transaction_id' => $transaction->id,
-                        'transaction_category_id' => $id,
-                        'quantity' => $quantity,
-                        'unit_price' => $unitPrice,
-                        'subtotal' => $subtotal,
-                    ]);
-                }
-            }
-
-            $this->createJournalEntries($transaction, $date);
-
-            DB::commit();
+                    $this->createJournalEntries($transaction, $date);
+                });
+            });
 
             $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Transaksi berhasil disimpan!');
             $this->dispatch('swal-redirect', url: route('unit.record-transaction'));
 
         } catch (QueryException $e) {
-            DB::rollBack();
             report($e);
             $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $e) {
             report($e);
             $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Terjadi kesalahan saat menyimpan transaksi.');
         }
@@ -365,75 +365,90 @@ class RecordDailyTransaction extends Component
 
     private function executeUpdate()
     {
-        DB::beginTransaction();
+        $existingTransaction = DailyTransaction::where('business_unit_id', $this->unitId)
+            ->find($this->editId);
+
+        if (! $existingTransaction) {
+            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal memperbarui', text: 'Terjadi kesalahan saat memperbarui transaksi.');
+
+            return;
+        }
+
+        $date = Carbon::parse($this->transactionDate);
+        $prefix = 'D'.strtoupper($this->unit->code ?? 'XX');
+        $oldMonth = $existingTransaction->transaction_date->format('Y-m');
+        $newMonth = $date->format('Y-m');
+        $scopes = [[$prefix, $oldMonth, $this->unitId]];
+        if ($newMonth !== $oldMonth) {
+            $scopes[] = [$prefix, $newMonth, $this->unitId];
+        }
 
         try {
-            $transaction = DailyTransaction::where('business_unit_id', $this->unitId)
-                ->findOrFail($this->editId);
+            VoucherNumber::withScopeLocks($scopes, function () use ($date, $prefix, $newMonth): void {
+                DB::transaction(function () use ($date, $prefix, $newMonth): void {
+                    $transaction = DailyTransaction::where('business_unit_id', $this->unitId)
+                        ->lockForUpdate()
+                        ->findOrFail($this->editId);
 
-            $date = Carbon::parse($this->transactionDate);
-            $oldMonth = $transaction->transaction_date->format('Y-m');
+                    $oldMonth = $transaction->transaction_date->format('Y-m');
 
-            // Update header
-            $transaction->update([
-                'transaction_date' => $this->transactionDate,
-                'end_date' => $this->endDate,
-                'total_income' => $this->totalIncome,
-                'user_id' => Auth::id(),
-            ]);
+                    // Update header
+                    $transaction->update([
+                        'transaction_date' => $this->transactionDate,
+                        'end_date' => $this->endDate,
+                        'total_income' => $this->totalIncome,
+                        'user_id' => Auth::id(),
+                    ]);
 
-            // Delete old details and regenerate
-            $transaction->items()->delete();
+                    // Delete old details and regenerate
+                    $transaction->items()->delete();
 
-            foreach ($this->inputs as $id => $input) {
-                $subtotal = $input['subtotal'];
-                if ($subtotal > 0) {
-                    $category = $this->categoryList->get($id);
-                    $unitPrice = 0;
-                    $quantity = null;
+                    foreach ($this->inputs as $id => $input) {
+                        $subtotal = $input['subtotal'];
+                        if ($subtotal > 0) {
+                            $category = $this->categoryList->get($id);
+                            $unitPrice = 0;
+                            $quantity = null;
 
-                    if ($category->type->usesQuantity()) {
-                        $quantity = (int) $input['quantity'];
-                        $unitPrice = $category->priceAt($date);
-                    } elseif ($category->type === CategoryType::Flat) {
-                        $unitPrice = $category->priceAt($date);
+                            if ($category->type->usesQuantity()) {
+                                $quantity = (int) $input['quantity'];
+                                $unitPrice = $category->priceAt($date);
+                            } elseif ($category->type === CategoryType::Flat) {
+                                $unitPrice = $category->priceAt($date);
+                            }
+
+                            TransactionItem::create([
+                                'daily_transaction_id' => $transaction->id,
+                                'transaction_category_id' => $id,
+                                'quantity' => $quantity,
+                                'unit_price' => $unitPrice,
+                                'subtotal' => $subtotal,
+                            ]);
+                        }
                     }
 
-                    TransactionItem::create([
-                        'daily_transaction_id' => $transaction->id,
-                        'transaction_category_id' => $id,
-                        'quantity' => $quantity,
-                        'unit_price' => $unitPrice,
-                        'subtotal' => $subtotal,
-                    ]);
-                }
-            }
+                    // Regenerate income journals only. Expense vouchers (K prefix)
+                    // linked to this header must survive an income edit; wiping them
+                    // orphans the header expense total from the ledger.
+                    JournalEntry::where('daily_transaction_id', $transaction->id)
+                        ->where('voucher_number', 'like', 'D%')
+                        ->delete();
+                    $this->createJournalEntries($transaction, $date);
 
-            // Regenerate income journals only. Expense vouchers (K prefix)
-            // linked to this header must survive an income edit; wiping them
-            // orphans the header expense total from the ledger.
-            JournalEntry::where('daily_transaction_id', $transaction->id)
-                ->where('voucher_number', 'like', 'D%')
-                ->delete();
-            $this->createJournalEntries($transaction, $date);
-
-            // Regenerating in place frees the edited voucher's old number and
-            // shifts the later ones, leaving a gap (e.g. DBS001, DBS003).
-            // Always renumber the touched scope(s) so 001..N stays contiguous.
-            $unitCode = strtoupper($this->unit->code ?? 'XX');
-            $newMonth = $date->format('Y-m');
-            VoucherNumber::renumberScope('D'.$unitCode, $newMonth, $this->unitId);
-            if ($newMonth !== $oldMonth) {
-                VoucherNumber::renumberScope('D'.$unitCode, $oldMonth, $this->unitId);
-            }
-
-            DB::commit();
+                    // Regenerating in place frees the edited voucher's old number and
+                    // shifts the later ones, leaving a gap (e.g. DBS001, DBS003).
+                    // Always renumber the touched scope(s) so 001..N stays contiguous.
+                    VoucherNumber::renumberScope($prefix, $newMonth, $this->unitId);
+                    if ($newMonth !== $oldMonth) {
+                        VoucherNumber::renumberScope($prefix, $oldMonth, $this->unitId);
+                    }
+                });
+            });
 
             $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Transaksi berhasil diperbarui!');
             $this->dispatch('swal-redirect', url: route('history-recap'));
 
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $e) {
             report($e);
             $this->dispatch('swal-alert', icon: 'error', title: 'Gagal memperbarui', text: 'Terjadi kesalahan saat memperbarui transaksi.');
         }

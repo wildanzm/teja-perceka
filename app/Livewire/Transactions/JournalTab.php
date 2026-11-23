@@ -621,35 +621,63 @@ class JournalTab extends Component
             }
         }
 
-        DB::transaction(function () use ($journal) {
-            if ($journal->daily_transaction_id) {
-                DailyTransaction::where('id', $journal->daily_transaction_id)->delete();
-            }
-            // Same voucher scope: number + month + unit (numbers reset monthly).
-            $monthStart = $journal->transaction_date->copy()->startOfMonth()->format('Y-m-d');
-            $monthEnd = $journal->transaction_date->copy()->endOfMonth()->format('Y-m-d');
-            JournalEntry::where('voucher_number', $journal->voucher_number)
-                ->whereBetween('transaction_date', [$monthStart, $monthEnd])
-                ->when($journal->business_unit_id !== null,
-                    fn ($query) => $query->where('business_unit_id', $journal->business_unit_id),
-                    fn ($query) => $query->whereNull('business_unit_id'))
-                ->delete();
+        $prefix = $this->resolveDeletePrefix($journal);
+        $month = $journal->transaction_date->format('Y-m');
+        $scopes = $prefix !== null ? [[$prefix, $month, $journal->business_unit_id]] : [];
 
-            // Keep the remaining numbers gapless (001, 002, ...).
-            $prefix = VoucherNumber::prefixOf($journal->voucher_number);
-            if ($prefix !== null) {
-                VoucherNumber::renumberScope(
-                    $prefix,
-                    $journal->transaction_date->format('Y-m'),
-                    $journal->business_unit_id
-                );
-            }
+        VoucherNumber::withScopeLocks($scopes, function () use ($journal, $prefix, $month): void {
+            DB::transaction(function () use ($journal, $prefix, $month): void {
+                if ($journal->daily_transaction_id) {
+                    DailyTransaction::where('id', $journal->daily_transaction_id)->delete();
+                }
+                // Same voucher scope: number + month + unit (numbers reset monthly).
+                $monthStart = $journal->transaction_date->copy()->startOfMonth();
+                $nextMonthStart = $monthStart->copy()->addMonth();
+                JournalEntry::where('voucher_number', $journal->voucher_number)
+                    ->where('transaction_date', '>=', $monthStart->format('Y-m-d'))
+                    ->where('transaction_date', '<', $nextMonthStart->format('Y-m-d'))
+                    ->when($journal->business_unit_id !== null,
+                        fn ($query) => $query->where('business_unit_id', $journal->business_unit_id),
+                        fn ($query) => $query->whereNull('business_unit_id'))
+                    ->delete();
+
+                // Keep the remaining numbers gapless (001, 002, ...).
+                if ($prefix !== null) {
+                    VoucherNumber::renumberScope(
+                        $prefix,
+                        $month,
+                        $journal->business_unit_id
+                    );
+                }
+            });
         });
 
         $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Satu set jurnal (debet & kredit) berhasil dihapus.');
 
         $this->showDeleteModal = false;
         $this->deleteId = null;
+    }
+
+    /**
+     * Resolve the exact voucher prefix for deletion, supporting alphanumeric unit codes.
+     */
+    private function resolveDeletePrefix(JournalEntry $journal): ?string
+    {
+        $voucherNumber = (string) $journal->voucher_number;
+
+        if ($journal->business_unit_id !== null) {
+            $unitCode = strtoupper((string) (BusinessUnit::whereKey($journal->business_unit_id)->value('code') ?? ''));
+
+            if ($unitCode !== '') {
+                foreach (['K'.$unitCode, 'D'.$unitCode] as $candidate) {
+                    if (VoucherNumber::sequenceOf($voucherNumber, $candidate) !== null) {
+                        return $candidate;
+                    }
+                }
+            }
+        }
+
+        return VoucherNumber::prefixOf($voucherNumber);
     }
 
     /**

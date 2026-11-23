@@ -3,6 +3,7 @@
 use App\Livewire\UnitHead\RecordExpense;
 use App\Models\Account;
 use App\Models\BusinessUnit;
+use App\Models\DailyTransaction;
 use App\Models\JournalEntry;
 use Livewire\Livewire;
 
@@ -39,4 +40,156 @@ test('users without a unit cannot open the unit expense form', function () {
     $this->actingAs(createUserWithRole('bendahara'));
 
     Livewire::test(RecordExpense::class)->assertForbidden();
+});
+
+test('unit expense date edits within the same month and across months with same description keep unique voucher numbers', function () {
+    $this->actingAs($this->head);
+    $expense = Account::where('code', '6-0001')->firstOrFail();
+
+    foreach ([
+        ['2026-08-05', 'Bayar Listrik', '50.000'],
+        ['2026-09-05', 'Bayar Listrik', '60.000'],
+        ['2026-09-15', 'Beli BBM', '70.000'],
+    ] as [$date, $description, $amount]) {
+        Livewire::test(RecordExpense::class)
+            ->set('transactionDate', $date)
+            ->set('items.0.account_id', $expense->id)
+            ->set('items.0.description', $description)
+            ->set('items.0.amount', $amount)
+            ->call('submit')
+            ->assertHasNoErrors();
+    }
+
+    $augustDebit = JournalEntry::where('business_unit_id', $this->unit->id)
+        ->whereDate('transaction_date', '2026-08-05')
+        ->where('debit', '>', 0)
+        ->firstOrFail();
+
+    Livewire::test(RecordExpense::class)
+        ->call('editHistory', $augustDebit->id)
+        ->set('editDate', '2026-09-10')
+        ->call('updateHistory')
+        ->assertHasNoErrors();
+
+    $sepFirst = JournalEntry::where('business_unit_id', $this->unit->id)
+        ->whereDate('transaction_date', '2026-09-05')
+        ->where('debit', '>', 0)
+        ->firstOrFail();
+
+    Livewire::test(RecordExpense::class)
+        ->call('editHistory', $sepFirst->id)
+        ->set('editDate', '2026-09-20')
+        ->call('updateHistory')
+        ->assertHasNoErrors();
+
+    Livewire::test(RecordExpense::class)
+        ->set('transactionDate', '2026-09-12')
+        ->set('items.0.account_id', $expense->id)
+        ->set('items.0.description', 'ATK Tambahan')
+        ->set('items.0.amount', '25.000')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    $vouchers = JournalEntry::where('business_unit_id', $this->unit->id)
+        ->where('debit', '>', 0)
+        ->orderBy('transaction_date')
+        ->orderBy('id')
+        ->pluck('voucher_number')
+        ->all();
+
+    expect($vouchers)->toBe(['KSC001', 'KSC002', 'KSC003', 'KSC004']);
+});
+
+test('unit with alphanumeric code receives unique sequential voucher numbers', function () {
+    $alphanumericUnit = BusinessUnit::factory()->create(['code' => 'U1']);
+    $head = createUserWithRole('kepala_unit', $alphanumericUnit);
+    $expense = Account::where('code', '6-0001')->firstOrFail();
+
+    $this->actingAs($head);
+
+    foreach (['Belanja 1', 'Belanja 2'] as $description) {
+        Livewire::test(RecordExpense::class)
+            ->set('transactionDate', '2026-09-10')
+            ->set('items.0.account_id', $expense->id)
+            ->set('items.0.description', $description)
+            ->set('items.0.amount', '50.000')
+            ->call('submit')
+            ->assertHasNoErrors();
+    }
+
+    $vouchers = JournalEntry::where('business_unit_id', $alphanumericUnit->id)
+        ->where('debit', '>', 0)
+        ->orderBy('voucher_number')
+        ->pluck('voucher_number')
+        ->all();
+
+    expect($vouchers)->toBe(['KU1001', 'KU1002']);
+});
+
+test('unit head cannot delete an expense belonging to another business unit', function () {
+    $otherUnit = BusinessUnit::where('code', 'SB')->firstOrFail();
+    $expense = Account::where('code', '6-0001')->firstOrFail();
+
+    $otherEntry = JournalEntry::factory()->debit(50_000)->for($otherUnit)->create([
+        'voucher_number' => 'KSB001',
+        'transaction_date' => '2026-09-10',
+        'description' => 'Pengeluaran Unit Lain',
+        'account_id' => $expense->id,
+    ]);
+
+    $this->actingAs($this->head);
+
+    Livewire::test(RecordExpense::class)
+        ->call('editHistory', $otherEntry->id)
+        ->assertSet('showEditModal', false)
+        ->call('deleteHistory', $otherEntry->id);
+
+    expect($otherEntry->fresh())->not->toBeNull();
+});
+
+test('editing a unit expense to another date relinks daily transaction totals accurately', function () {
+    $this->actingAs($this->head);
+    $expense = Account::where('code', '6-0001')->firstOrFail();
+
+    $dayOne = DailyTransaction::factory()->create([
+        'business_unit_id' => $this->unit->id,
+        'user_id' => $this->head->id,
+        'transaction_date' => '2026-09-05',
+        'total_income' => 500_000,
+        'total_expense' => 0,
+    ]);
+
+    $dayTwo = DailyTransaction::factory()->create([
+        'business_unit_id' => $this->unit->id,
+        'user_id' => $this->head->id,
+        'transaction_date' => '2026-09-10',
+        'total_income' => 600_000,
+        'total_expense' => 0,
+    ]);
+
+    Livewire::test(RecordExpense::class)
+        ->set('transactionDate', '2026-09-05')
+        ->set('items.0.account_id', $expense->id)
+        ->set('items.0.description', 'Biaya Kebersihan')
+        ->set('items.0.amount', '80.000')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    expect($dayOne->fresh()->total_expense)->toBe(80_000.0)
+        ->and($dayTwo->fresh()->total_expense)->toBe(0.0);
+
+    $debitRow = JournalEntry::where('business_unit_id', $this->unit->id)
+        ->where('debit', '>', 0)
+        ->firstOrFail();
+
+    Livewire::test(RecordExpense::class)
+        ->call('editHistory', $debitRow->id)
+        ->set('editDate', '2026-09-10')
+        ->set('editAmount', '95.000')
+        ->call('updateHistory')
+        ->assertHasNoErrors();
+
+    expect($dayOne->fresh()->total_expense)->toBe(0.0)
+        ->and($dayTwo->fresh()->total_expense)->toBe(95_000.0)
+        ->and($debitRow->fresh()->daily_transaction_id)->toBe($dayTwo->id);
 });

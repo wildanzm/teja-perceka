@@ -72,3 +72,73 @@ test('renumberScope closes gaps without changing chronological order', function 
     expect($first->fresh()->voucher_number)->toBe('KBM001')
         ->and($later->fresh()->voucher_number)->toBe('KBM002');
 });
+
+test('nextBatch normalizes out-of-order vouchers without creating duplicates', function () {
+    $sep10 = JournalEntry::factory()->debit(10_000)->create([
+        'voucher_number' => 'KBM002',
+        'transaction_date' => '2026-09-10',
+        'description' => 'Item B',
+        'account_id' => $this->accounts['expense']->id,
+    ]);
+    $sep15 = JournalEntry::factory()->debit(20_000)->create([
+        'voucher_number' => 'KBM003',
+        'transaction_date' => '2026-09-15',
+        'description' => 'Item C',
+        'account_id' => $this->accounts['expense']->id,
+    ]);
+    $sep20 = JournalEntry::factory()->debit(30_000)->create([
+        'voucher_number' => 'KBM001',
+        'transaction_date' => '2026-09-20',
+        'description' => 'Item A',
+        'account_id' => $this->accounts['expense']->id,
+    ]);
+
+    $reserved = VoucherNumber::nextBatch('KBM', '2026-09-12', 1);
+
+    expect($reserved)->toBe(['KBM002'])
+        ->and($sep10->fresh()->voucher_number)->toBe('KBM001')
+        ->and($sep15->fresh()->voucher_number)->toBe('KBM003')
+        ->and($sep20->fresh()->voucher_number)->toBe('KBM004');
+});
+
+test('alphanumeric prefixes generate unique sequential numbers and renumber cleanly', function () {
+    $unit = BusinessUnit::factory()->create(['code' => 'UNIT123']);
+
+    $first = VoucherNumber::next('KUNIT123', '2026-09-05', $unit->id)['number'];
+    JournalEntry::factory()->debit(10_000)->for($unit)->create([
+        'voucher_number' => $first,
+        'transaction_date' => '2026-09-05',
+        'description' => 'Pertama',
+        'account_id' => $this->accounts['expense']->id,
+    ]);
+
+    $second = VoucherNumber::next('KUNIT123', '2026-09-10', $unit->id)['number'];
+    $secondEntry = JournalEntry::factory()->debit(20_000)->for($unit)->create([
+        'voucher_number' => $second,
+        'transaction_date' => '2026-09-10',
+        'description' => 'Kedua',
+        'account_id' => $this->accounts['expense']->id,
+    ]);
+
+    expect($first)->toBe('KUNIT123001')
+        ->and($second)->toBe('KUNIT123002');
+
+    JournalEntry::where('voucher_number', 'KUNIT123001')->delete();
+    VoucherNumber::renumberScope('KUNIT123', '2026-09', $unit->id);
+
+    expect($secondEntry->fresh()->voucher_number)->toBe('KUNIT123001');
+});
+
+test('voucher batches reject a duplicate voucher even when merged transactions share the same description', function () {
+    for ($i = 0; $i < 2; $i++) {
+        JournalEntry::factory()->debit(10_000)->create([
+            'voucher_number' => 'KBM001',
+            'transaction_date' => '2026-09-01',
+            'description' => 'Bayar Listrik',
+            'account_id' => $this->accounts['expense']->id,
+        ]);
+    }
+
+    expect(fn () => VoucherNumber::nextBatch('KBM', '2026-09-05', 1))
+        ->toThrow(RuntimeException::class, 'Duplicate voucher KBM001 shared by several transactions.');
+});

@@ -830,73 +830,77 @@ class ProfitAllocation extends Component
         }
 
         try {
-            DB::transaction(function () use (
+            VoucherNumber::withScopeLocks([['KBM', substr($closingDate, 0, 7), null]], function () use (
                 $outflowRows, $closingDate, $cashAccount
-            ) {
-                // Re-check under a row lock so the guard and the insert are atomic. The
-                // unique key added in migration 2026_11_09_000000 is the final backstop;
-                // this turns a would-be constraint violation into a clean message.
-                $alreadyClosed = ProfitAllocationClosing::where('period_mode', $this->mode)
-                    ->where('period_key', $this->periodKey)
-                    ->lockForUpdate()
-                    ->exists();
+            ): void {
+                DB::transaction(function () use (
+                    $outflowRows, $closingDate, $cashAccount
+                ) {
+                    // Re-check under a row lock so the guard and the insert are atomic. The
+                    // unique key added in migration 2026_11_09_000000 is the final backstop;
+                    // this turns a would-be constraint violation into a clean message.
+                    $alreadyClosed = ProfitAllocationClosing::where('period_mode', $this->mode)
+                        ->where('period_key', $this->periodKey)
+                        ->lockForUpdate()
+                        ->exists();
 
-                if ($alreadyClosed) {
-                    throw new \RuntimeException('Alokasi laba untuk periode ini sudah pernah diterapkan.');
-                }
-
-                $createdJournalIds = [];
-                $periodLabel = $this->periodLabel();
-
-                // Book each outflow position as a KBM (cash-out) voucher: debit the
-                // position's COA account, credit cash.
-                $kbmBatch = VoucherNumber::nextBatch('KBM', $closingDate, $outflowRows->count());
-                foreach ($outflowRows as $idx => $row) {
-                    $targetAccount = Account::find($row['account_id']);
-                    if (! $targetAccount) {
-                        continue;
+                    if ($alreadyClosed) {
+                        throw new \RuntimeException('Alokasi laba untuk periode ini sudah pernah diterapkan.');
                     }
 
-                    $voucher = $kbmBatch[$idx];
-                    $amount = (float) $row['amount'];
-                    $desc = "Alokasi Laba Keluar ({$periodLabel}): {$row['description']}";
+                    $createdJournalIds = [];
+                    $periodLabel = $this->periodLabel();
 
-                    $debitEntry = JournalEntry::create([
-                        'voucher_number' => $voucher,
-                        'transaction_date' => $closingDate,
-                        'description' => $desc,
-                        'account_id' => $targetAccount->id,
-                        'debit' => $amount,
-                        'credit' => 0,
-                        'daily_transaction_id' => null,
-                        'business_unit_id' => null,
+                    // Book each outflow position as a KBM (cash-out) voucher: debit the
+                    // position's COA account, credit cash.
+                    $kbmBatch = VoucherNumber::nextBatch('KBM', $closingDate, $outflowRows->count());
+                    foreach ($outflowRows as $idx => $row) {
+                        $targetAccount = Account::find($row['account_id']);
+                        if (! $targetAccount) {
+                            continue;
+                        }
+
+                        $voucher = $kbmBatch[$idx];
+                        $amount = (float) $row['amount'];
+                        $desc = "Alokasi Laba Keluar ({$periodLabel}): {$row['description']}";
+
+                        $debitEntry = JournalEntry::create([
+                            'voucher_number' => $voucher,
+                            'transaction_date' => $closingDate,
+                            'description' => $desc,
+                            'account_id' => $targetAccount->id,
+                            'debit' => $amount,
+                            'credit' => 0,
+                            'daily_transaction_id' => null,
+                            'business_unit_id' => null,
+                        ]);
+
+                        $creditEntry = JournalEntry::create([
+                            'voucher_number' => $voucher,
+                            'transaction_date' => $closingDate,
+                            'description' => $desc,
+                            'account_id' => $cashAccount->id,
+                            'debit' => 0,
+                            'credit' => $amount,
+                            'daily_transaction_id' => null,
+                            'business_unit_id' => null,
+                        ]);
+
+                        $createdJournalIds[] = $debitEntry->id;
+                        $createdJournalIds[] = $creditEntry->id;
+                    }
+
+                    ProfitAllocationClosing::create([
+                        'period_mode' => $this->mode,
+                        'period_key' => $this->periodKey,
+                        'closing_date' => $closingDate,
+                        'net_income' => $this->netIncome,
+                        'total_outflow' => $this->totalOutflow,
+                        'total_retained' => $this->totalRetained,
+                        'journal_ids' => $createdJournalIds,
+                        'created_by' => Auth::id(),
                     ]);
-
-                    $creditEntry = JournalEntry::create([
-                        'voucher_number' => $voucher,
-                        'transaction_date' => $closingDate,
-                        'description' => $desc,
-                        'account_id' => $cashAccount->id,
-                        'debit' => 0,
-                        'credit' => $amount,
-                        'daily_transaction_id' => null,
-                        'business_unit_id' => null,
-                    ]);
-
-                    $createdJournalIds[] = $debitEntry->id;
-                    $createdJournalIds[] = $creditEntry->id;
-                }
-
-                ProfitAllocationClosing::create([
-                    'period_mode' => $this->mode,
-                    'period_key' => $this->periodKey,
-                    'closing_date' => $closingDate,
-                    'net_income' => $this->netIncome,
-                    'total_outflow' => $this->totalOutflow,
-                    'total_retained' => $this->totalRetained,
-                    'journal_ids' => $createdJournalIds,
-                    'created_by' => Auth::id(),
-                ]);
+                });
             });
 
             $this->showClosingConfirmModal = false;
@@ -905,9 +909,12 @@ class ProfitAllocation extends Component
             // A closing now exists: isLocked/currentClosing must flip in this response,
             // otherwise the Create/Edit/Delete buttons stay enabled after applying.
             $this->forgetAllocationState();
-        } catch (\Throwable $e) {
+        } catch (\RuntimeException $e) {
             report($e);
             $this->dispatch('swal-alert', icon: 'error', title: 'Gagal Memproses Jurnal', text: $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal Memproses Jurnal', text: 'Terjadi kesalahan saat memproses jurnal alokasi laba.');
         }
     }
 
@@ -923,11 +930,33 @@ class ProfitAllocation extends Component
         }
 
         try {
-            DB::transaction(function () use ($closing) {
-                if (! empty($closing->journal_ids)) {
-                    JournalEntry::whereIn('id', $closing->journal_ids)->delete();
-                }
-                $closing->delete();
+            $journalIds = $closing->journal_ids ?? [];
+            $affectedMonths = [];
+
+            if (! empty($journalIds)) {
+                $affectedMonths = JournalEntry::whereIn('id', $journalIds)
+                    ->whereNull('business_unit_id')
+                    ->get(['voucher_number', 'transaction_date'])
+                    ->filter(fn (JournalEntry $entry): bool => VoucherNumber::sequenceOf((string) $entry->voucher_number, 'KBM') !== null)
+                    ->map(fn (JournalEntry $entry): string => Carbon::parse($entry->transaction_date)->format('Y-m'))
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
+
+            $scopes = array_map(fn (string $month): array => ['KBM', $month, null], $affectedMonths);
+
+            VoucherNumber::withScopeLocks($scopes, function () use ($closing, $journalIds, $affectedMonths): void {
+                DB::transaction(function () use ($closing, $journalIds, $affectedMonths): void {
+                    if (! empty($journalIds)) {
+                        JournalEntry::whereIn('id', $journalIds)->delete();
+                    }
+                    $closing->delete();
+
+                    foreach ($affectedMonths as $month) {
+                        VoucherNumber::renumberScope('KBM', $month, null);
+                    }
+                });
             });
 
             $this->showRollbackConfirmModal = false;
@@ -936,9 +965,12 @@ class ProfitAllocation extends Component
             // The closing row is deleted, so isLocked must become false and the buttons
             // re-enable in this same response instead of after a manual refresh.
             $this->forgetAllocationState();
-        } catch (\Throwable $e) {
+        } catch (\RuntimeException $e) {
             report($e);
             $this->dispatch('swal-alert', icon: 'error', title: 'Gagal Membatalkan Jurnal', text: $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal Membatalkan Jurnal', text: 'Terjadi kesalahan saat membatalkan jurnal alokasi laba.');
         }
     }
 
