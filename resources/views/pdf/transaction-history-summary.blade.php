@@ -21,7 +21,6 @@
             margin: 40px;
         }
 
-        /* === DOCUMENT HEADER === */
         .doc-header {
             text-align: center;
             margin-bottom: 20px;
@@ -46,7 +45,6 @@
             text-transform: uppercase;
         }
 
-        /* === GENERAL JOURNAL TABLE === */
         .data-table {
             width: 100%;
             border-collapse: collapse;
@@ -84,7 +82,6 @@
             font-weight: bold;
         }
 
-        /* === FOOTER === */
         .doc-footer {
             margin-top: 24px;
             font-size: 10px;

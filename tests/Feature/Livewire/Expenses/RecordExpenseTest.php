@@ -3,6 +3,7 @@
 use App\Livewire\Expenses\RecordExpense;
 use App\Models\Account;
 use App\Models\JournalEntry;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -163,4 +164,84 @@ test('expense component cannot edit or delete income journals', function () {
         ->call('deleteHistory', $incomeDebit->id);
 
     expect(JournalEntry::where('voucher_number', 'DBM001')->count())->toBe(2);
+});
+
+test('expense descriptions are trimmed before saving', function () {
+    $expense = Account::where('code', '6-0001')->firstOrFail();
+
+    Livewire::test(RecordExpense::class)
+        ->set('transactionDate', '2026-09-10')
+        ->set('items.0.account_id', $expense->id)
+        ->set('items.0.description', '   Spanduk BUMDes   ')
+        ->set('items.0.amount', '120.000')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    $descriptions = JournalEntry::where('voucher_number', 'KBM001')->pluck('description')->unique()->all();
+
+    expect($descriptions)->toBe(['Spanduk BUMDes']);
+});
+
+test('expense rejects non ISO dates on create and edit', function () {
+    $expense = Account::where('code', '6-0001')->firstOrFail();
+
+    Livewire::test(RecordExpense::class)
+        ->set('transactionDate', '10-09-2026')
+        ->set('items.0.account_id', $expense->id)
+        ->set('items.0.description', 'Belanja')
+        ->set('items.0.amount', '10.000')
+        ->call('submit')
+        ->assertHasErrors(['transactionDate' => 'date_format']);
+
+    expect(JournalEntry::count())->toBe(0);
+
+    Livewire::test(RecordExpense::class)
+        ->set('transactionDate', '2026-09-10')
+        ->set('items.0.account_id', $expense->id)
+        ->set('items.0.description', 'Belanja')
+        ->set('items.0.amount', '10.000')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    $debitEntry = JournalEntry::where('debit', '>', 0)->firstOrFail();
+
+    Livewire::test(RecordExpense::class)
+        ->call('editHistory', $debitEntry->id)
+        ->set('editDate', '2026/09/10')
+        ->call('updateHistory')
+        ->assertHasErrors(['editDate' => 'date_format']);
+});
+
+test('expense creation and editing reject future dates while accepting today', function () {
+    $expense = Account::where('code', '6-0001')->firstOrFail();
+    $today = Carbon::today()->format('Y-m-d');
+    $tomorrow = Carbon::today()->addDay()->format('Y-m-d');
+
+    Livewire::test(RecordExpense::class)
+        ->set('transactionDate', $tomorrow)
+        ->set('items.0.account_id', $expense->id)
+        ->set('items.0.description', 'Belanja Besok')
+        ->set('items.0.amount', '50.000')
+        ->call('submit')
+        ->assertHasErrors(['transactionDate' => 'before_or_equal']);
+
+    expect(JournalEntry::count())->toBe(0);
+
+    Livewire::test(RecordExpense::class)
+        ->set('transactionDate', $today)
+        ->set('items.0.account_id', $expense->id)
+        ->set('items.0.description', 'Belanja Hari Ini')
+        ->set('items.0.amount', '60.000')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    $debitEntry = JournalEntry::where('debit', '>', 0)->firstOrFail();
+
+    Livewire::test(RecordExpense::class)
+        ->call('editHistory', $debitEntry->id)
+        ->set('editDate', $tomorrow)
+        ->call('updateHistory')
+        ->assertHasErrors(['editDate' => 'before_or_equal']);
+
+    expect($debitEntry->fresh()->transaction_date->format('Y-m-d'))->toBe($today);
 });

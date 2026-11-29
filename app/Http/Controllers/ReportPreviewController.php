@@ -7,8 +7,10 @@ use App\Livewire\ProfitLoss\ProfitLoss;
 use App\Livewire\Reports\GeneralLedger;
 use App\Livewire\Reports\TrialBalance;
 use App\Livewire\Transactions\JournalTab;
+use App\Support\SafeDates;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class ReportPreviewController extends Controller
@@ -31,12 +33,12 @@ class ReportPreviewController extends Controller
             'mode' => ['nullable', 'in:daily,weekly,monthly,semester,yearly'],
             'period' => ['nullable', 'string', 'max:7'],
             'semester' => ['nullable', 'in:1,2'],
-            'semester_year' => ['nullable', 'integer', 'min:2020', 'max:2099'],
+            'semester_year' => ['nullable', 'integer', 'min:2020', 'max:'.Carbon::now()->year],
             'account' => ['nullable', 'integer', 'exists:accounts,id'],
-            'date' => ['nullable', 'date_format:Y-m-d'],
-            'week' => ['nullable', 'date_format:Y-m-d'],
-            'month' => ['nullable', 'date_format:Y-m'],
-            'year' => ['nullable', 'integer', 'min:2020', 'max:2099'],
+            'date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'week' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'month' => ['nullable', 'date_format:Y-m', 'before_or_equal:'.Carbon::now()->format('Y-m')],
+            'year' => ['nullable', 'integer', 'min:2020', 'max:'.Carbon::now()->year],
             'sort' => ['nullable', 'in:transaction_date,voucher_number'],
             'dir' => ['nullable', 'in:asc,desc'],
             'view' => ['nullable', 'in:summary,detailed'],
@@ -50,6 +52,7 @@ class ReportPreviewController extends Controller
         }
 
         $user = Auth::user();
+        abort_unless($user !== null, 403);
 
         if ($report === 'jurnal-umum') {
             return $this->journalPreview($validated, $user);
@@ -57,7 +60,7 @@ class ReportPreviewController extends Controller
 
         $tab = match ($report) {
             'laba-rugi' => $this->profitLoss($validated, $user),
-            'alokasi-laba' => $this->profitAllocation($validated),
+            'alokasi-laba' => $this->profitAllocation($validated, $user),
             'buku-besar' => $this->generalLedger($validated, $user),
             'neraca-saldo' => $this->trialBalance($validated, $user),
             default => abort(404),
@@ -73,14 +76,20 @@ class ReportPreviewController extends Controller
 
     private function applyPeriod(object $tab, array $validated): void
     {
-        // Profit reports only support monthly/semester/yearly: anything else
+        // Report periods only support monthly/semester/yearly: anything else
         // is a wrong-period request, not a monthly report.
         $mode = $validated['mode'] ?? 'monthly';
         abort_unless(in_array($mode, ['monthly', 'semester', 'yearly'], true), 422, 'Mode periode tidak didukung.');
         $tab->mode = $mode;
-        $tab->period = $validated['period'] ?? '';
-        $tab->semester = $validated['semester'] ?? '1';
-        $tab->semesterYear = isset($validated['semester_year']) ? (string) $validated['semester_year'] : '';
+
+        // Re-clamp through SafeDates: even a value that passed validation is
+        // normalised, so the export can never describe a future period.
+        $tab->period = match ($mode) {
+            'yearly' => (string) SafeDates::year($validated['period'] ?? null),
+            default => SafeDates::month($validated['period'] ?? null)->format('Y-m'),
+        };
+        $tab->semesterYear = (string) SafeDates::year($validated['semester_year'] ?? null);
+        $tab->semester = SafeDates::semester($validated['semester'] ?? null, $tab->semesterYear);
     }
 
     private function resolveUnit(array $validated, object $user): mixed
@@ -113,8 +122,12 @@ class ReportPreviewController extends Controller
         return $tab;
     }
 
-    private function profitAllocation(array $validated): ProfitAllocation
+    private function profitAllocation(array $validated, object $user): ProfitAllocation
     {
+        // Mirrors routes/web.php & ProfitAllocation::canEdit: only core BUMDes
+        // management roles may print the signed profit allocation report.
+        abort_unless($user->hasAnyRole(['sekretaris', 'bendahara', 'direktur_bumdes']), 403);
+
         $tab = new ProfitAllocation;
         $this->applyPeriod($tab, $validated);
 
@@ -126,7 +139,7 @@ class ReportPreviewController extends Controller
         $this->ensureCanPrint($user);
         $tab = new GeneralLedger;
         $tab->unit_id = $this->resolveUnit($validated, $user);
-        $tab->period = $validated['period'] ?? '';
+        $this->applyPeriod($tab, $validated);
         $tab->account_id = isset($validated['account']) ? (int) $validated['account'] : null;
 
         return $tab;
@@ -137,7 +150,7 @@ class ReportPreviewController extends Controller
         $this->ensureCanPrint($user);
         $tab = new TrialBalance;
         $tab->unit_id = $this->resolveUnit($validated, $user);
-        $tab->period = $validated['period'] ?? '';
+        $this->applyPeriod($tab, $validated);
 
         return $tab;
     }
@@ -148,6 +161,8 @@ class ReportPreviewController extends Controller
      */
     private function journalPreview(array $validated, object $user): Response
     {
+        $this->ensureCanPrint($user);
+
         $request = request();
         $request->validate([
             'mode' => ['required', 'in:monthly,semester,yearly'],
@@ -158,12 +173,14 @@ class ReportPreviewController extends Controller
         // assigned unit gets 403 via resolveUnit instead of unscoped rows.
         $tab->unitId = $this->resolveUnit($validated, $user);
         $tab->mode = $validated['mode'];
-        $tab->transactionDate = $validated['date'] ?? '';
-        $tab->week = $validated['week'] ?? '';
-        $tab->month = $validated['month'] ?? '';
-        $tab->semester = $validated['semester'] ?? '1';
-        $tab->semesterYear = isset($validated['semester_year']) ? (string) $validated['semester_year'] : '';
-        $tab->year = isset($validated['year']) ? (string) $validated['year'] : '';
+        // Re-clamp each period input so the export cannot describe a future
+        // day/week/month/semester/year even if the query string said otherwise.
+        $tab->transactionDate = isset($validated['date']) ? SafeDates::day($validated['date'])->format('Y-m-d') : '';
+        $tab->week = isset($validated['week']) ? SafeDates::week($validated['week'])->format('Y-m-d') : '';
+        $tab->month = isset($validated['month']) ? SafeDates::month($validated['month'])->format('Y-m') : '';
+        $tab->semesterYear = (string) SafeDates::year($validated['semester_year'] ?? null);
+        $tab->semester = SafeDates::semester($validated['semester'] ?? null, $tab->semesterYear);
+        $tab->year = (string) SafeDates::year($validated['year'] ?? null);
         $tab->sortField = $validated['sort'] ?? 'transaction_date';
         $tab->sortDirection = $validated['dir'] ?? 'asc';
         $tab->viewMode = $validated['view'] ?? 'detailed';

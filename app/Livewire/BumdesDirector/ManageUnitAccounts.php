@@ -62,8 +62,6 @@ class ManageUnitAccounts extends Component
         return User::role('kepala_unit');
     }
 
-    // ── CREATE ──────────────────────────────────────────────────────────────
-
     public function openCreate(): void
     {
         $this->reset(['createName', 'createEmail', 'createPassword', 'createPassword_confirmation', 'createBusinessUnitId']);
@@ -110,8 +108,6 @@ class ManageUnitAccounts extends Component
 
         $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Akun Kepala Unit berhasil ditambahkan.');
     }
-
-    // ── EDIT ────────────────────────────────────────────────────────────────
 
     public function openEdit(int $userId): void
     {
@@ -171,8 +167,6 @@ class ManageUnitAccounts extends Component
         $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Data akun berhasil diperbarui.');
     }
 
-    // ── DELETE ──────────────────────────────────────────────────────────────
-
     public function confirmDelete(int $userId): void
     {
         $this->manageableUsers()->findOrFail($userId);
@@ -201,8 +195,6 @@ class ManageUnitAccounts extends Component
 
         $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Akun Kepala Unit berhasil dihapus.');
     }
-
-    // ── RENDER ──────────────────────────────────────────────────────────────
 
     public function render()
     {

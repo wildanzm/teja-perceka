@@ -10,7 +10,7 @@
                 <div class="flex flex-col gap-1.5">
                     <label class="text-sm font-medium text-zinc-700">Mode Periode</label>
                     <select wire:model.live.debounce.250ms="mode"
-                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                         <option value="monthly">Bulanan</option>
                         <option value="semester">Semester</option>
                         <option value="yearly">Tahunan</option>
@@ -19,43 +19,43 @@
 
                 {{-- Period Picker --}}
                 <div class="flex flex-col gap-1.5">
-                    <label class="text-sm font-medium text-zinc-700">
+                    <span id="pa-semester-label" class="text-sm font-medium text-zinc-700">
                         @if($mode === 'monthly') Bulan
                         @elseif($mode === 'semester') Semester
                         @else Tahun @endif
-                    </label>
+                    </span>
                     @if ($mode === 'monthly')
-                        <div wire:ignore wire:key="picker-bulan-{{ $mode }}" x-data="{ val: $wire.entangle('period').live }">
-                            <input type="text" x-model="val"
-                                x-init="window.flatpickr($el, {
-                                    locale: window.flatpickrIndonesian,
-                                    plugins: [
-                                        new window.flatpickrMonthSelect({
-                                            shorthand: false,
-                                            dateFormat: 'Y-m',
-                                            altFormat: 'F Y',
-                                            theme: 'light'
-                                        })
-                                    ],
-                                    defaultDate: val,
-                                    altInput: true,
-                                    disableMobile: true
-                                })"
-                                class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer" />
-                        </div>
+                        <x-date-field
+                            id="pa-period"
+                            property="period"
+                            mode="month"
+                            max-today
+                            live />
                     @elseif ($mode === 'semester')
-                        <div wire:key="picker-semester-{{ $mode }}" class="flex gap-2">
-                            <select wire:model.live.debounce.250ms="semester"
-                                class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                        {{-- The pair sizes to its own content, not a grid column split:
+                             half a 2-column row clipped the selected value. --}}
+                        <div wire:key="picker-semester-{{ $mode }}" class="flex items-center gap-2">
+                            <select wire:model.live.debounce.250ms="semester" aria-labelledby="pa-semester-label"
+                                class="block w-56 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                                 <option value="1">Semester 1 (Jan - Jun)</option>
-                                <option value="2">Semester 2 (Jul - Des)</option>
+                                @if (\App\Support\SafeDates::canOpenSemester2())
+                                    <option value="2">Semester 2 (Jul - Des)</option>
+                                @endif
                             </select>
-                            <input type="number" wire:model.live.debounce.500ms="semesterYear" min="2020" max="2099" placeholder="Tahun"
-                                class="block w-28 shrink-0 max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
+                            <select id="pa-semester-year" wire:model.live.debounce.500ms="semesterYear" aria-label="Tahun semester"
+                                class="block w-24 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                                @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
+                                    <option value="{{ $year }}">{{ $year }}</option>
+                                @endfor
+                            </select>
                         </div>
                     @else
-                        <input wire:key="picker-tahun-{{ $mode }}" type="number" wire:model.live.debounce.500ms="period" min="2020" max="2099" placeholder="Pilih Tahun"
-                            class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
+                        <select wire:key="picker-tahun-{{ $mode }}" wire:model.live.debounce.500ms="period"
+                            class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                            @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
+                                <option value="{{ $year }}">{{ $year }}</option>
+                            @endfor
+                        </select>
                     @endif
                 </div>
             </div>
@@ -173,7 +173,7 @@
         <div class="px-4 sm:px-6 py-4 border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <p class="text-sm font-bold text-zinc-900 uppercase">BUMDESA TEJA PERCEKA</p>
-                <p class="text-xs text-zinc-500 mt-0.5">Rincian Pos Alokasi Laba — Periode {{ $this->periodLabel() }}</p>
+                <p class="text-xs text-zinc-500 mt-0.5">Rincian Pos Alokasi Laba - Periode {{ $this->periodLabel() }}</p>
             </div>
 
             @if($this->canEdit)
@@ -281,7 +281,7 @@
                     @empty
                         <tr class="border-b border-zinc-100">
                             <td class="px-4 sm:px-6 py-3 text-zinc-400 italic text-xs pl-8 sm:pl-10" colspan="{{ $this->canEdit ? 5 : 4 }}">
-                                — Belum ada pos Pengurang —
+                                - Belum ada pos Pengurang -
                             </td>
                         </tr>
                     @endforelse
@@ -371,7 +371,7 @@
                     @empty
                         <tr class="border-b border-zinc-100">
                             <td class="px-4 sm:px-6 py-3 text-zinc-400 italic text-xs pl-8 sm:pl-10" colspan="{{ $this->canEdit ? 5 : 4 }}">
-                                — Belum ada pos AD/ART —
+                                - Belum ada pos AD/ART -
                             </td>
                         </tr>
                     @endforelse
@@ -405,7 +405,9 @@
         </div>
     </div>
 
-    <x-report-actions :preview-url="route('reports.profit-allocation.preview', ['mode' => $mode, 'period' => $period, 'semester' => $semester, 'semester_year' => $semesterYear])" sticky />
+    @if($this->canEdit)
+        <x-report-actions :preview-url="route('reports.profit-allocation.preview', ['mode' => $mode, 'period' => $period, 'semester' => $semester, 'semester_year' => $semesterYear])" sticky />
+    @endif
 
     {{-- ADD / EDIT MODAL --}}
     @if($showModal && $this->canEdit)
@@ -433,7 +435,7 @@
                                 Keterangan Pos Alokasi <span class="text-red-500">*</span>
                             </label>
                             <input type="text" id="formDescription" wire:model="formDescription" placeholder="Contoh: PADes Desa, Pajak, Donasi, Cadangan Modal..." autofocus
-                                class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors" />
+                                class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors" />
                             @error('formDescription')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
@@ -456,7 +458,7 @@
                                     }
                                 }" class="relative">
                                     <button type="button" @click="open = !open" @click.outside="open = false"
-                                        class="w-full flex items-center justify-between rounded-xl border-2 border-zinc-200 bg-white px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors text-zinc-900">
+                                        class="w-full flex items-center justify-between rounded-xl border-2 border-zinc-200 bg-white px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors text-zinc-900">
                                         <span x-text="selectedLabel" class="truncate font-medium"></span>
                                         <svg class="size-4 text-zinc-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -501,7 +503,7 @@
                                     }
                                 }" class="relative">
                                     <button type="button" @click="open = !open" @click.outside="open = false"
-                                        class="w-full flex items-center justify-between rounded-xl border-2 border-zinc-200 bg-white px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors text-zinc-900">
+                                        class="w-full flex items-center justify-between rounded-xl border-2 border-zinc-200 bg-white px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors text-zinc-900">
                                         <span x-text="selectedLabel" class="truncate font-medium"></span>
                                         <svg class="size-4 text-zinc-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -587,7 +589,7 @@
                                 options: [
                                     { id: '', label: '-- Pilih Kode Akun (Opsional) --' },
                                     @foreach($this->availableAccounts as $account)
-                                    { id: '{{ $account->id }}', label: '{{ $account->code }} - {{ $account->name }}' },
+                                    { id: @js((string) $account->id), label: @js($account->code.' - '.$account->name) },
                                     @endforeach
                                 ],
                                 get selectedLabel() {
@@ -596,7 +598,7 @@
                                 }
                             }" class="relative">
                                 <button type="button" @click="open = !open" @click.outside="open = false"
-                                    class="w-full flex items-center justify-between rounded-xl border-2 border-zinc-200 bg-white px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors"
+                                    class="w-full flex items-center justify-between rounded-xl border-2 border-zinc-200 bg-white px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors"
                                     :class="selectedId ? 'text-zinc-900' : 'text-zinc-500'">
                                     <span x-text="selectedLabel" class="truncate"></span>
                                     <svg class="size-4 text-zinc-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">

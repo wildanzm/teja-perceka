@@ -78,69 +78,88 @@ class ProfitAllocation extends Component
             abort(403);
         }
 
+        $this->mode = $this->canonicalMode();
         $now = Carbon::now();
         $this->period = $this->mode === 'monthly' ? $now->format('Y-m') : $now->format('Y');
-        $this->semesterYear = $now->format('Y');
-        $this->semester = $now->month <= 6 ? '1' : '2';
+        $this->semesterYear = (string) SafeDates::year($now->format('Y'));
+        $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
+    }
+
+    private function canonicalMode(): string
+    {
+        return in_array($this->mode, ['monthly', 'semester', 'yearly'], true) ? $this->mode : 'monthly';
     }
 
     public function updatedMode(): void
     {
+        $this->mode = $this->canonicalMode();
+
         $now = Carbon::now();
         if ($this->mode === 'monthly') {
             $this->period = $now->format('Y-m');
         } elseif ($this->mode === 'yearly') {
-            $this->period = $now->format('Y');
+            $this->period = (string) SafeDates::year($now->format('Y'));
         } elseif ($this->mode === 'semester') {
-            $this->semesterYear = $now->format('Y');
-            $this->semester = $now->month <= 6 ? '1' : '2';
+            $this->semesterYear = (string) SafeDates::year($now->format('Y'));
+            $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
         }
+    }
+
+    /**
+     * Clamp on the way in, so a forged payload can never open (or close) a
+     * period that has not happened yet. periodKey() still canonicalises, this
+     * only stops the future from being addressed at all.
+     */
+    public function updatedPeriod(): void
+    {
+        $this->period = $this->canonicalMode() === 'yearly'
+            ? (string) SafeDates::year($this->period)
+            : SafeDates::month($this->period)->format('Y-m');
+    }
+
+    public function updatedSemesterYear(): void
+    {
+        $this->semesterYear = (string) SafeDates::year($this->semesterYear);
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
+    }
+
+    public function updatedSemester(): void
+    {
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
     }
 
     // Helpers
 
     public function periodRange(): array
     {
-        if ($this->mode === 'yearly') {
-            $year = SafeDates::year($this->period);
+        $mode = $this->canonicalMode();
 
-            return [
-                Carbon::create($year, 1, 1)->startOfDay(),
-                Carbon::create($year, 12, 31)->endOfDay(),
-            ];
+        if ($mode === 'yearly') {
+            return SafeDates::yearRange($this->period);
         }
 
-        if ($this->mode === 'semester') {
-            $year = SafeDates::year($this->semesterYear);
-            if ($this->semester === '1') {
-                return [
-                    Carbon::create($year, 1, 1)->startOfDay(),
-                    Carbon::create($year, 6, 30)->endOfDay(),
-                ];
-            } else {
-                return [
-                    Carbon::create($year, 7, 1)->startOfDay(),
-                    Carbon::create($year, 12, 31)->endOfDay(),
-                ];
-            }
+        if ($mode === 'semester') {
+            return SafeDates::semesterRange($this->semester, $this->semesterYear);
         }
 
         $date = SafeDates::month($this->period);
 
         return [
             $date->copy()->startOfMonth(),
-            $date->copy()->endOfMonth(),
+            $date->copy()->endOfMonth()->min(Carbon::today()->endOfDay()),
         ];
     }
 
     public function periodLabel(): string
     {
-        if ($this->mode === 'yearly') {
+        $mode = $this->canonicalMode();
+
+        if ($mode === 'yearly') {
             return 'Tahun '.SafeDates::year($this->period);
         }
 
-        if ($this->mode === 'semester') {
-            $semester = $this->semester === '1' ? '1' : '2';
+        if ($mode === 'semester') {
+            $semester = SafeDates::semester($this->semester, $this->semesterYear);
 
             return 'Semester '.$semester.' Tahun '.SafeDates::year($this->semesterYear);
         }
@@ -155,21 +174,24 @@ class ProfitAllocation extends Component
      * periodLabel() use, rather than from the raw client-writable properties. If the
      * key were taken verbatim, a value such as '2026-1' or '2026-010' would become its
      * own closeable period while its reported date range silently collapsed to the
-     * current month — allowing one month's profit to be closed under a key that
+     * current month  -  allowing one month's profit to be closed under a key that
      * describes a different month.
      */
     #[Computed]
     public function periodKey(): string
     {
-        if ($this->mode === 'yearly') {
+        $mode = $this->canonicalMode();
+
+        if ($mode === 'yearly') {
             return 'yearly-'.SafeDates::year($this->period);
         }
 
-        if ($this->mode === 'semester') {
+        if ($mode === 'semester') {
             $year = SafeDates::year($this->semesterYear);
 
-            // Any value other than '1' means semester 2, mirroring periodRange().
-            $semester = $this->semester === '1' ? '1' : '2';
+            // Normalised through SafeDates so a future semester 2 collapses to
+            // the same period periodRange()/periodLabel() report.
+            $semester = SafeDates::semester($this->semester, $this->semesterYear);
 
             return 'semester-'.$semester.'-'.$year;
         }
@@ -180,7 +202,7 @@ class ProfitAllocation extends Component
     #[Computed]
     public function currentClosing(): ?ProfitAllocationClosing
     {
-        return ProfitAllocationClosing::where('period_mode', $this->mode)
+        return ProfitAllocationClosing::where('period_mode', $this->canonicalMode())
             ->where('period_key', $this->periodKey)
             ->first();
     }
@@ -488,7 +510,7 @@ class ProfitAllocation extends Component
                     'flow_type' => $row->flow_type ?? 'outflow',
                     'account_id' => $row->account_id,
                     'effective_from' => $today,
-                    'period_mode' => $this->mode,
+                    'period_mode' => $this->canonicalMode(),
                     'period_key' => $this->periodKey,
                     'business_unit_id' => $row->business_unit_id,
                 ]);
@@ -507,8 +529,8 @@ class ProfitAllocation extends Component
      * values for the rest of the response: the deleted row still renders, and the
      * apply/rollback buttons keep their old enabled state until a manual page refresh.
      *
-     * The dependency chain is transitive — currentClosing feeds isLocked, and allocationRows
-     * feeds deductionRows/adArtRows and therefore every total — so the whole set is cleared
+     * The dependency chain is transitive  -  currentClosing feeds isLocked, and allocationRows
+     * feeds deductionRows/adArtRows and therefore every total  -  so the whole set is cleared
      * rather than only the properties the caller happens to read.
      */
     private function forgetAllocationState(): void
@@ -675,7 +697,7 @@ class ProfitAllocation extends Component
                     'flow_type' => 'outflow',
                     'account_id' => null,
                     'effective_from' => $today,
-                    'period_mode' => $this->mode,
+                    'period_mode' => $this->canonicalMode(),
                     'period_key' => $this->periodKey,
                     'business_unit_id' => null,
                 ]);
@@ -690,7 +712,7 @@ class ProfitAllocation extends Component
                 'flow_type' => $this->formFlowType,
                 'account_id' => ($this->formFlowType === 'outflow' && $this->formAccountId) ? (int) $this->formAccountId : null,
                 'effective_from' => $today,
-                'period_mode' => $this->mode,
+                'period_mode' => $this->canonicalMode(),
                 'period_key' => $this->periodKey,
                 'business_unit_id' => null,
             ]);
@@ -763,7 +785,7 @@ class ProfitAllocation extends Component
                 'flow_type' => 'outflow',
                 'account_id' => null,
                 'effective_from' => $today,
-                'period_mode' => $this->mode,
+                'period_mode' => $this->canonicalMode(),
                 'period_key' => $this->periodKey,
                 'business_unit_id' => null,
             ]);
@@ -829,17 +851,19 @@ class ProfitAllocation extends Component
             return;
         }
 
+        $mode = $this->canonicalMode();
+
         try {
             VoucherNumber::withScopeLocks([['KBM', substr($closingDate, 0, 7), null]], function () use (
-                $outflowRows, $closingDate, $cashAccount
+                $outflowRows, $closingDate, $cashAccount, $mode
             ): void {
                 DB::transaction(function () use (
-                    $outflowRows, $closingDate, $cashAccount
+                    $outflowRows, $closingDate, $cashAccount, $mode
                 ) {
                     // Re-check under a row lock so the guard and the insert are atomic. The
                     // unique key added in migration 2026_11_09_000000 is the final backstop;
                     // this turns a would-be constraint violation into a clean message.
-                    $alreadyClosed = ProfitAllocationClosing::where('period_mode', $this->mode)
+                    $alreadyClosed = ProfitAllocationClosing::where('period_mode', $mode)
                         ->where('period_key', $this->periodKey)
                         ->lockForUpdate()
                         ->exists();
@@ -891,7 +915,7 @@ class ProfitAllocation extends Component
                     }
 
                     ProfitAllocationClosing::create([
-                        'period_mode' => $this->mode,
+                        'period_mode' => $mode,
                         'period_key' => $this->periodKey,
                         'closing_date' => $closingDate,
                         'net_income' => $this->netIncome,
@@ -1024,6 +1048,8 @@ class ProfitAllocation extends Component
 
     public function render()
     {
+        $this->mode = $this->canonicalMode();
+
         return view('livewire.profit-loss.profit-allocation');
     }
 }

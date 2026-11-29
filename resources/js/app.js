@@ -12,9 +12,8 @@ window.Chart = Chart;
 import Swal from 'sweetalert2';
 window.Swal = Swal;
 
-// ─── id-ID currency formatting (dot every 3 digits) for nominal inputs ───
-// Usage: <input type="text" inputmode="numeric" data-rupiah wire:model="...">
-// The server must parse via App\Support\Rupiah::parse() before validating/saving.
+// Format [data-rupiah] inputs in id-ID grouping (dot every 3 digits).
+// Server handlers must parse values with App\Support\Rupiah::parse() before validating or saving.
 function rupiahDigits(value) {
     return String(value ?? '').replace(/\D/g, '').slice(0, 15);
 }
@@ -60,8 +59,210 @@ function formatRupiahInput(el, notifyLivewire) {
 }
 
 function formatRupiahScope(scope) {
+    if (scope instanceof HTMLInputElement && scope.hasAttribute('data-rupiah')) {
+        formatRupiahInput(scope, false);
+    }
     scope.querySelectorAll('input[data-rupiah]').forEach((el) => formatRupiahInput(el, false));
 }
+
+function syncDateField(field) {
+    if (!(field instanceof HTMLElement)) {
+        return;
+    }
+
+    const raw = field.querySelector('input.flatpickr-input');
+    const fp = raw?._flatpickr;
+    const target = fp?.altInput || fp?.input || field.querySelector('input[id]');
+    if (!target) {
+        return;
+    }
+
+    if (fp?.altInput && raw.id && fp.altInput.id !== raw.id) {
+        fp.altInput.id = raw.id;
+        raw.removeAttribute('id');
+    }
+
+    const invalid = field.dataset.invalid === 'true';
+    const describedBy = field.dataset.describedBy || '';
+
+    if (invalid) {
+        target.setAttribute('aria-invalid', 'true');
+    } else {
+        target.removeAttribute('aria-invalid');
+    }
+
+    if (describedBy) {
+        target.setAttribute('aria-describedby', describedBy);
+    } else {
+        target.removeAttribute('aria-describedby');
+    }
+}
+
+function syncDateFields(scope) {
+    if (scope instanceof HTMLElement && scope.matches('[data-date-field]')) {
+        syncDateField(scope);
+    }
+    scope.querySelectorAll('[data-date-field]').forEach(syncDateField);
+}
+
+window.syncDateField = syncDateField;
+
+// "Today" as flatpickr compares dates: a Date with the time zeroed, so
+// maxDate never rejects today itself (flatpickr truncates its own values).
+function flatpickrToday() {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    return now;
+}
+
+// A picker may never be opened past today, whatever the server sent as the
+// initial value. Clamp the value too, so a stale/hand-edited URL cannot keep
+// a future period selected.
+function clampToToday(value, isMonth) {
+    if (!value) {
+        return value;
+    }
+
+    const today = flatpickrToday();
+    const current = isMonth ? today.getFullYear() * 12 + today.getMonth() : today;
+
+    let parsed;
+    if (isMonth) {
+        const match = /^(\d{4})-(\d{2})$/.exec(String(value));
+        if (!match) {
+            return value;
+        }
+        parsed = Number(match[1]) * 12 + (Number(match[2]) - 1);
+    } else {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+        if (!match) {
+            return value;
+        }
+        parsed = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        parsed.setHours(0, 0, 0, 0);
+    }
+
+    if (isMonth ? parsed > current : parsed.getTime() > current.getTime()) {
+        return isMonth
+            ? `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+            : `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    }
+
+    return value;
+}
+
+// flatpickr's monthSelect plugin ignores onYearChange and skips year checks
+// when toggling .selected, so future months and nav state must be resynced.
+function syncMonthSelectState(fp) {
+    const maxDate = fp.config.maxDate;
+    const months = fp.rContainer?.querySelectorAll('.flatpickr-monthSelect-month');
+    if (!maxDate || !months?.length) {
+        return;
+    }
+
+    const today = flatpickrToday();
+    const maxYear = maxDate.getFullYear();
+    const maxMonth = maxDate.getMonth();
+    const selected = fp.selectedDates[0];
+
+    months.forEach((el, index) => {
+        const disabled = fp.currentYear > maxYear || (fp.currentYear === maxYear && index > maxMonth);
+        el.dateObj = new Date(fp.currentYear, index, 1);
+        el.classList.toggle('flatpickr-disabled', disabled);
+        el.classList.toggle('today', fp.currentYear === today.getFullYear() && index === today.getMonth());
+        el.classList.toggle('selected', Boolean(selected && selected.getFullYear() === fp.currentYear && selected.getMonth() === index));
+
+        if (disabled) {
+            el.setAttribute('aria-disabled', 'true');
+            el.removeAttribute('tabindex');
+            if (document.activeElement === el) {
+                el.blur();
+            }
+        } else {
+            el.removeAttribute('aria-disabled');
+            el.tabIndex = -1;
+        }
+    });
+
+    fp.nextMonthNav?.classList.toggle('flatpickr-disabled', fp.currentYear >= maxYear);
+    if (fp.currentYearElement) {
+        fp.currentYearElement.max = String(maxYear);
+        if (Number(fp.currentYearElement.value) > maxYear) {
+            fp.currentYearElement.value = String(fp.currentYear);
+        }
+    }
+}
+
+window.lfvMountDatePicker = function (input, field, initialValue, options, onChange) {
+    const isMonth = options.mode === 'month';
+    const valueFormat = isMonth ? 'Y-m' : 'Y-m-d';
+    const maxToday = options.maxToday !== false;
+    const startValue = maxToday ? clampToToday(initialValue, isMonth) : initialValue;
+
+    const config = {
+        locale: window.flatpickrIndonesian,
+        altInput: true,
+        altFormat: isMonth ? 'F Y' : 'd F Y',
+        disableMobile: true,
+        dateFormat: valueFormat,
+        onChange: (selectedDates) => {
+            onChange(
+                selectedDates.length > 0
+                    ? window.flatpickr.formatDate(selectedDates[0], valueFormat)
+                    : ''
+            );
+        },
+    };
+
+    if (isMonth && window.flatpickrMonthSelect) {
+        config.plugins = [new window.flatpickrMonthSelect({
+            shorthand: false,
+            dateFormat: 'Y-m',
+            altFormat: 'F Y',
+            theme: 'light',
+        })];
+    }
+
+    if (maxToday) {
+        const today = flatpickrToday();
+        config.maxDate = isMonth
+            ? new Date(today.getFullYear(), today.getMonth() + 1, 0)
+            : today;
+    }
+
+    if (isMonth && maxToday) {
+        const deferSync = (_selectedDates, _dateStr, instance) => {
+            queueMicrotask(() => syncMonthSelectState(instance));
+        };
+        config.onReady = [deferSync];
+        config.onOpen = [(_selectedDates, _dateStr, instance) => syncMonthSelectState(instance)];
+        config.onYearChange = [deferSync];
+        config.onValueUpdate = [deferSync];
+    }
+
+    const fp = window.flatpickr(input, config);
+
+    if (startValue) {
+        fp.setDate(startValue, false, valueFormat);
+    }
+
+    if (isMonth && maxToday) {
+        syncMonthSelectState(fp);
+        if (fp.currentYearElement) {
+            const clampYearInput = () => {
+                if (fp.currentYearElement.value.length >= 4 && Number(fp.currentYearElement.value) > fp.config.maxDate.getFullYear()) {
+                    fp.currentYearElement.value = String(fp.currentYear);
+                }
+            };
+            fp._bind(fp.currentYearElement, ['input', 'change', 'blur'], clampYearInput);
+        }
+    }
+
+    syncDateField(field);
+
+    return fp;
+};
 
 document.addEventListener('input', (event) => {
     const el = event.target;
@@ -70,18 +271,41 @@ document.addEventListener('input', (event) => {
     }
 });
 
-document.addEventListener('DOMContentLoaded', () => formatRupiahScope(document));
-document.addEventListener('livewire:navigated', () => formatRupiahScope(document));
+document.addEventListener('DOMContentLoaded', () => {
+    formatRupiahScope(document);
+    syncDateFields(document);
+});
+document.addEventListener('livewire:navigated', () => {
+    formatRupiahScope(document);
+    syncDateFields(document);
+});
 
-function hookRupiahMorph(attempts = 100) {
-    if (window.Livewire?.hook) {
-        window.Livewire.hook('morphed', ({ el }) => {
-            if (el instanceof HTMLElement) {
-                formatRupiahScope(el);
-            }
-        });
-    } else if (attempts > 0) {
-        setTimeout(() => hookRupiahMorph(attempts - 1), 100);
+let morphHooked = false;
+function registerMorphHook() {
+    if (morphHooked || !window.Livewire?.hook) {
+        return false;
     }
+    morphHooked = true;
+
+    window.Livewire.hook('morphed', ({ el }) => {
+        if (el instanceof HTMLElement) {
+            formatRupiahScope(el);
+            syncDateFields(el);
+        }
+    });
+
+    return true;
 }
-hookRupiahMorph();
+
+document.addEventListener('livewire:init', registerMorphHook);
+if (!registerMorphHook()) {
+    let attempts = 100;
+    const poll = () => {
+        if (!registerMorphHook() && attempts-- > 0) {
+            setTimeout(poll, 100);
+        }
+    };
+    setTimeout(poll, 100);
+}
+
+window.dispatchEvent(new Event('lfv:ready'));

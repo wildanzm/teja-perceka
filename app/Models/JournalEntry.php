@@ -11,13 +11,13 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $voucher_number
- * @property Carbon $transactionDate
+ * @property Carbon $transaction_date
  * @property string $description
  * @property int $account_id
  * @property float $debit
  * @property float $credit
  * @property int|null $daily_transaction_id
- * @property int $business_unit_id
+ * @property int|null $business_unit_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

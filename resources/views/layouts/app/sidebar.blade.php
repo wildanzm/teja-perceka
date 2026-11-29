@@ -22,7 +22,6 @@
     <!-- Layout wrapper -->
     <div class="flex min-h-screen" x-data="{ sidebarOpen: false }">
 
-        <!-- ===================== SIDEBAR ===================== -->
         <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
             class="fixed left-0 top-14 bottom-0 z-30 w-64 bg-white border-r border-zinc-200 shadow-sm flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:bottom-auto lg:h-screen lg:z-auto">
             <!-- Sidebar header -->

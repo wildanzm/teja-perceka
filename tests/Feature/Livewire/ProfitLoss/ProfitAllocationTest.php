@@ -72,3 +72,39 @@ test('rollback removes the closing record and its generated journals', function 
     expect(ProfitAllocationClosing::where('period_key', '2026-09')->exists())->toBeFalse()
         ->and(JournalEntry::whereIn('id', $closing->journal_ids)->exists())->toBeFalse();
 });
+
+test('non-canonical mode cannot bypass the closing lock or duplicate journals', function () {
+    $outflowAccount = Account::where('code', '6-0020')->firstOrFail();
+    $component = Livewire::test(ProfitAllocation::class)
+        ->set('mode', 'monthly')
+        ->set('period', '2026-09');
+
+    $component->call('openCreate')
+        ->set('formDescription', 'Dana Sosial')
+        ->set('formGroup', 'pengurang')
+        ->set('formCalcType', 'percentage')
+        ->set('formPercentage', '10')
+        ->set('formFlowType', 'outflow')
+        ->set('formAccountId', $outflowAccount->id)
+        ->call('saveRow')
+        ->call('applyAllocation');
+
+    $journalCountAfterFirstClose = JournalEntry::count();
+
+    $component->set('mode', 'monthly2')
+        ->assertSet('mode', 'monthly')
+        ->set('period', '2026-09')
+        ->call('openCreate')
+        ->assertSet('showModal', false)
+        ->call('applyAllocation');
+
+    expect(ProfitAllocationClosing::where('period_key', '2026-09')->count())->toBe(1)
+        ->and(JournalEntry::count())->toBe($journalCountAfterFirstClose);
+});
+
+test('read-only roles do not see the profit allocation print action', function () {
+    $this->actingAs(createUserWithRole('pengawas'));
+
+    Livewire::test(ProfitAllocation::class)
+        ->assertDontSee(route('reports.profit-allocation.preview'));
+});

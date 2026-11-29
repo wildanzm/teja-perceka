@@ -32,6 +32,9 @@ class RecordExpense extends BaseRecordExpense
         return 'KBM';
     }
 
+    /**
+     * @return view-string
+     */
     protected function viewName(): string
     {
         return 'livewire.expenses.record-expense';

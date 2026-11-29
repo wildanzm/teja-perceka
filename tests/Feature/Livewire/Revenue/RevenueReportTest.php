@@ -57,3 +57,22 @@ test('category rows aggregate the selected unit and month', function () {
         ->and($data['categoryRows']->first()['totalQuantity'])->toBe(4)
         ->and($data['categoryRows']->first()['subtotal'])->toBe(20_000.0);
 });
+
+test('unit heads are locked to their own unit in revenue report', function () {
+    $own = BusinessUnit::where('code', 'SC')->firstOrFail();
+    $other = BusinessUnit::where('code', 'SB')->firstOrFail();
+
+    $this->actingAs(createUserWithRole('kepala_unit', $own));
+
+    Livewire::test(RevenueReport::class)
+        ->assertSet('unit_id', $own->id)
+        ->set('unit_id', $other->id)
+        ->assertForbidden();
+});
+
+test('unit heads without an assigned unit cannot open revenue report', function () {
+    $this->actingAs(createUserWithRole('kepala_unit'));
+
+    Livewire::test(RevenueReport::class)
+        ->assertForbidden();
+});

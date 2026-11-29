@@ -34,7 +34,6 @@ class ManageRevenue extends Component
     /** @var array<int, string> price per category, formatted id-ID (dots per 3 digits) */
     public array $prices = [];
 
-    // ─── New category form ──────────────────────────────────────────────
     public string $categoryName = '';
 
     public string $categoryType = 'harga_x_qty';
@@ -45,7 +44,6 @@ class ManageRevenue extends Component
 
     public bool $showCreateForm = false;
 
-    // ─── Edit category form ─────────────────────────────────────────────
     public bool $showEditModal = false;
 
     #[Locked]
@@ -57,15 +55,12 @@ class ManageRevenue extends Component
 
     public ?int $editCategoryAccountId = null;
 
-    // ─── Delete category form ───────────────────────────────────────────
     public bool $showDeleteModal = false;
 
     #[Locked]
     public ?int $deleteId = null;
 
     public string $deleteCategoryName = '';
-
-    // ─────────────────────────────────────────────────────────────────────
 
     public function mount(): void
     {
@@ -110,8 +105,6 @@ class ManageRevenue extends Component
             $this->prices[$categoryId] = self::formatRupiah($latestPrices->get($categoryId, 0.0));
         }
     }
-
-    // ─── Update existing category prices ─────────────────────────────────
 
     public function updatePrice(int $categoryId): void
     {
@@ -162,8 +155,6 @@ class ManageRevenue extends Component
         $this->prices[$categoryId] = self::formatRupiah($newPrice);
         $this->resetErrorBag();
     }
-
-    // ─── Create new category ────────────────────────────────────────────
 
     private function notifyPriceRoles(string $message): void
     {
@@ -285,8 +276,6 @@ class ManageRevenue extends Component
         $this->categoryType = CategoryType::PriceTimesQuantity->value;
         $this->showCreateForm = false;
     }
-
-    // ─── Edit Category ──────────────────────────────────────────────────
 
     public function editCategory(int $id): void
     {
@@ -425,8 +414,6 @@ class ManageRevenue extends Component
         $this->deleteId = null;
         $this->deleteCategoryName = '';
     }
-
-    // ─── Render ──────────────────────────────────────────────────────────
 
     public function render()
     {

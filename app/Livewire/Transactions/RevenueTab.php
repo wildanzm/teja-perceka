@@ -7,6 +7,7 @@ use App\Models\DailyTransaction;
 use App\Models\JournalEntry;
 use App\Models\TransactionItem;
 use App\Support\BumdesCashBalance;
+use App\Support\SafeDates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -51,42 +52,26 @@ class RevenueTab extends Component
 
         switch ($this->mode) {
             case 'daily':
-                $date = Carbon::parse($this->transactionDate ?: Carbon::today()->format('Y-m-d'));
+                $date = SafeDates::day($this->transactionDate);
 
                 return [$date->copy()->startOfDay(), $date->copy()->endOfDay()];
 
             case 'weekly':
-                $weekStart = Carbon::parse($this->week ?: Carbon::now()->startOfWeek()->format('Y-m-d'));
-                $weekEnd = $weekStart->copy()->endOfWeek();
+                $weekStart = SafeDates::week($this->week);
+                $weekEnd = $weekStart->copy()->endOfWeek()->min(Carbon::today()->endOfDay());
 
                 return [$weekStart, $weekEnd];
 
             case 'monthly':
-                $date = Carbon::parse(($this->month ?: Carbon::now()->format('Y-m')).'-01');
+                $date = SafeDates::month($this->month);
 
-                return [$date->copy()->startOfMonth(), $date->copy()->endOfMonth()];
+                return [$date->copy()->startOfMonth(), $date->copy()->endOfMonth()->min(Carbon::today()->endOfDay())];
 
             case 'semester':
-                $year = (int) ($this->semesterYear ?: Carbon::now()->format('Y'));
-                if ($this->semester === '1') {
-                    return [
-                        Carbon::create($year, 1, 1)->startOfDay(),
-                        Carbon::create($year, 6, 30)->endOfDay(),
-                    ];
-                } else {
-                    return [
-                        Carbon::create($year, 7, 1)->startOfDay(),
-                        Carbon::create($year, 12, 31)->endOfDay(),
-                    ];
-                }
+                return SafeDates::semesterRange($this->semester, $this->semesterYear);
 
             case 'yearly':
-                $year = (int) ($this->year ?: Carbon::now()->format('Y'));
-
-                return [
-                    Carbon::create($year, 1, 1)->startOfDay(),
-                    Carbon::create($year, 12, 31)->endOfDay(),
-                ];
+                return SafeDates::yearRange($this->year);
 
             default:
                 return null;
@@ -133,28 +118,28 @@ class RevenueTab extends Component
     {
         switch ($this->mode) {
             case 'daily':
-                $date = Carbon::parse($this->transactionDate ?: Carbon::today()->format('Y-m-d'));
+                $date = SafeDates::day($this->transactionDate);
 
                 return $date->translatedFormat('d F Y');
 
             case 'weekly':
-                $weekStart = Carbon::parse($this->week ?: Carbon::now()->startOfWeek()->format('Y-m-d'));
-                $weekEnd = $weekStart->copy()->endOfWeek();
+                $weekStart = SafeDates::week($this->week);
+                $weekEnd = $weekStart->copy()->endOfWeek()->min(Carbon::today()->endOfDay());
 
                 return $weekStart->translatedFormat('d F Y').' – '.$weekEnd->translatedFormat('d F Y');
 
             case 'monthly':
-                $date = Carbon::parse(($this->month ?: Carbon::now()->format('Y-m')).'-01');
+                $date = SafeDates::month($this->month);
 
                 return $date->translatedFormat('F Y');
 
             case 'semester':
-                $year = $this->semesterYear ?: Carbon::now()->format('Y');
+                $year = SafeDates::year($this->semesterYear);
 
-                return 'Semester '.$this->semester.' Tahun '.$year;
+                return 'Semester '.SafeDates::semester($this->semester, $this->semesterYear).' Tahun '.$year;
 
             case 'yearly':
-                return 'Tahun '.($this->year ?: Carbon::now()->format('Y'));
+                return 'Tahun '.SafeDates::year($this->year);
 
             default:
                 return '-';

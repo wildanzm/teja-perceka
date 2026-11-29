@@ -12,7 +12,7 @@
                 <div class="flex flex-col gap-1.5">
                     <label class="text-sm font-medium text-zinc-700">Entitas / Unit Usaha</label>
                     <select wire:model.live.debounce.250ms="unit_id"
-                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-0 focus:outline-none transition-colors font-medium">
+                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-0 focus:outline-none transition-colors font-medium">
                         <option value="bumdes">BUMDes</option>
                         <option value="all">Semua Unit Usaha</option>
                         <optgroup label="Per Unit Usaha">
@@ -28,7 +28,7 @@
             <div class="flex flex-col gap-1.5">
                 <label class="text-sm font-medium text-zinc-700">Periode</label>
                 <select wire:model.live.debounce.250ms="mode"
-                    class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-0 focus:outline-none transition-colors">
+                    class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-0 focus:outline-none transition-colors">
                     <option value="monthly">Bulanan</option>
                     <option value="semester">Semester</option>
                     <option value="yearly">Tahunan</option>
@@ -38,41 +38,41 @@
             {{-- Period input --}}
             <div class="flex flex-col gap-1.5">
                 @if($mode === 'monthly')
-                    <label class="text-sm font-medium text-zinc-700">Bulan</label>
-                    <div wire:ignore wire:key="picker-bulan-{{ $mode }}" x-data="{ val: $wire.entangle('period').live }">
-    <input type="text" x-model="val"
-        x-init="window.flatpickr($el, {
-            locale: window.flatpickrIndonesian,
-            plugins: [
-                new window.flatpickrMonthSelect({
-                    shorthand: false,
-                    dateFormat: 'Y-m',
-                    altFormat: 'F Y',
-                    theme: 'light'
-                })
-            ],
-            defaultDate: val,
-            altInput: true,
-            disableMobile: true
-        })"
-        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-0 focus:outline-none transition-colors cursor-pointer" />
-</div>
+                    <x-date-field
+                        id="pl-period"
+                        property="period"
+                        mode="month"
+                        label="Bulan"
+                        max-today
+                        live />
                 @elseif($mode === 'semester')
-                    <label class="text-sm font-medium text-zinc-700">Pilih Semester</label>
-                    <div wire:key="picker-semester-{{ $mode }}" class="flex gap-2">
-                        <select wire:model.live.debounce.250ms="semester"
-                            class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                    <span id="pl-semester-label" class="text-sm font-medium text-zinc-700">Pilih Semester</span>
+                    {{-- The pair sizes to its own content, not a grid column split:
+                         half a 3-column row clipped the selected value. --}}
+                    <div wire:key="picker-semester-{{ $mode }}" class="flex items-center gap-2">
+                        <select id="pl-semester" wire:model.live.debounce.250ms="semester"
+                            aria-labelledby="pl-semester-label"
+                            class="block w-56 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                             <option value="1">Semester 1 (Jan - Jun)</option>
-                            <option value="2">Semester 2 (Jul - Des)</option>
+                            @if (\App\Support\SafeDates::canOpenSemester2())
+                                <option value="2">Semester 2 (Jul - Des)</option>
+                            @endif
                         </select>
-                        <input type="number" wire:model.live.debounce.500ms="semesterYear" min="2020" max="2099" placeholder="Tahun"
-                            class="block w-28 shrink-0 max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
+                        <select id="pl-semester-year" wire:model.live.debounce.500ms="semesterYear" aria-label="Tahun semester"
+                            class="block w-24 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                            @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
+                                <option value="{{ $year }}">{{ $year }}</option>
+                            @endfor
+                        </select>
                     </div>
                 @else
-                    <label class="text-sm font-medium text-zinc-700">Tahun</label>
-                    <input wire:key="picker-tahun-{{ $mode }}" type="number" wire:model.live.debounce.500ms="period" min="2020" max="2099"
-                        placeholder="{{ date('Y') }}"
-                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-0 focus:outline-none transition-colors">
+                    <label for="pl-year" class="text-sm font-medium text-zinc-700">Tahun</label>
+                    <select id="pl-year" wire:key="picker-tahun-{{ $mode }}" wire:model.live.debounce.500ms="period"
+                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                        @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
+                            <option value="{{ $year }}">{{ $year }}</option>
+                        @endfor
+                    </select>
                 @endif
             </div>
         </div>
@@ -115,7 +115,6 @@
                 </thead>
                 <tbody class="block md:table-row-group">
 
-                    {{-- ── OPERATING REVENUE ── --}}
                     <tr class="block md:table-row bg-zinc-100/50 border-b md:border-none border-zinc-200">
                         <td colspan="4" class="block md:table-cell px-4 sm:px-6 py-3 text-xs font-bold text-zinc-800 uppercase tracking-wider">
                             PENDAPATAN USAHA
@@ -143,7 +142,6 @@
                         </td>
                     </tr>
 
-                    {{-- ── COST OF GOODS SOLD ── --}}
                     <tr class="block md:table-row bg-zinc-100/50 border-b md:border-none border-zinc-200 mt-2 md:mt-0">
                         <td colspan="4" class="block md:table-cell px-4 sm:px-6 py-3 text-xs font-bold text-zinc-800 uppercase tracking-wider">
                             HARGA POKOK PENJUALAN
@@ -182,7 +180,6 @@
                         </td>
                     </tr>
 
-                    {{-- ── OPERATING EXPENSES ── --}}
                     <tr class="block md:table-row bg-zinc-100/50 border-b md:border-none border-zinc-200 mt-2 md:mt-0">
                         <td colspan="4" class="block md:table-cell px-4 sm:px-6 py-3 text-xs font-bold text-zinc-800 uppercase tracking-wider">
                             BIAYA USAHA
@@ -210,7 +207,6 @@
                         </td>
                     </tr>
 
-                    {{-- ── OTHER INCOME & EXPENSES ── --}}
                     <tr class="block md:table-row bg-zinc-100/50 border-b md:border-none border-zinc-200 mt-2 md:mt-0">
                         <td colspan="4" class="block md:table-cell px-4 sm:px-6 py-3 text-xs font-bold text-zinc-800 uppercase tracking-wider">
                             PENDAPATAN & BIAYA LAIN-LAIN
@@ -237,7 +233,6 @@
                         </tr>
                     @endforeach
 
-                    {{-- ── NET PROFIT ── --}}
                     <tr class="flex justify-between items-center md:table-row {{ $netIncome >= 0 ? 'bg-emerald-600' : 'bg-red-600' }} px-4 py-4 md:p-0 mt-4 md:mt-0 rounded-b-xl md:rounded-none">
                         <td colspan="3" class="hidden md:table-cell md:px-6 md:py-4 font-extrabold text-white uppercase tracking-wide text-sm md:text-base text-right">
                             LABA BERSIH

@@ -68,6 +68,53 @@ test('the general journal report previews as a pdf', function () {
         ->assertHeader('content-type', 'application/pdf');
 });
 
+test('report preview clamps a future month instead of failing', function () {
+    $this->get(route('reports.preview', [
+        'report' => 'laba-rugi',
+        'unit' => 'bumdes',
+        'mode' => 'monthly',
+        'period' => '2099-12',
+    ]))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});
+
+test('report preview clamps a future year instead of failing', function () {
+    $this->get(route('reports.preview', [
+        'report' => 'laba-rugi',
+        'unit' => 'bumdes',
+        'mode' => 'yearly',
+        'period' => '2099',
+    ]))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});
+
+test('report preview rejects a future journal day and month', function () {
+    // Validation failures redirect back with errors for non-JSON requests.
+    $this->get(route('history-recap.journal-preview', [
+        'mode' => 'daily',
+        'date' => '2099-12-31',
+    ]))->assertRedirect()->assertSessionHasErrors('date');
+
+    $this->get(route('history-recap.journal-preview', [
+        'mode' => 'monthly',
+        'month' => '2099-12',
+    ]))->assertRedirect()->assertSessionHasErrors('month');
+});
+
+test('report preview accepts the current month and semester', function () {
+    $this->get(route('reports.preview', [
+        'report' => 'neraca-saldo',
+        'unit' => 'bumdes',
+        'mode' => 'semester',
+        'semester' => '1',
+        'semester_year' => '2025',
+    ]))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});
+
 test('an unknown report type is not found', function () {
     $this->get(route('reports.preview', [
         'report' => 'tidak-ada',
@@ -92,14 +139,47 @@ test('report preview rejects an unsupported period mode', function () {
     ]))->assertUnprocessable();
 });
 
-test('report preview rejects read-only roles', function () {
-    $this->actingAs(createUserWithRole('pengawas'))
+test('report preview rejects read-only roles', function (string $role) {
+    $this->actingAs(createUserWithRole($role))
         ->get(route('reports.preview', [
             'report' => 'laba-rugi',
             'unit' => 'bumdes',
             'mode' => 'monthly',
         ]))
         ->assertForbidden();
+
+    $this->actingAs(createUserWithRole($role))
+        ->get(route('reports.profit-allocation.preview', [
+            'mode' => 'monthly',
+            'period' => '2026-09',
+        ]))
+        ->assertForbidden();
+
+    $this->actingAs(createUserWithRole($role))
+        ->get(route('history-recap.journal-preview', [
+            'mode' => 'monthly',
+            'month' => '2026-09',
+        ]))
+        ->assertForbidden();
+})->with(['pengawas', 'kepala_desa']);
+
+test('unit heads cannot preview profit allocation but can preview their own journal', function () {
+    $unit = BusinessUnit::where('code', 'SC')->firstOrFail();
+
+    $this->actingAs(createUserWithRole('kepala_unit', $unit))
+        ->get(route('reports.profit-allocation.preview', [
+            'mode' => 'monthly',
+            'period' => '2026-09',
+        ]))
+        ->assertForbidden();
+
+    $this->actingAs(createUserWithRole('kepala_unit', $unit))
+        ->get(route('history-recap.journal-preview', [
+            'mode' => 'monthly',
+            'month' => '2026-09',
+        ]))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
 });
 
 test('a unit head always previews their own unit', function () {

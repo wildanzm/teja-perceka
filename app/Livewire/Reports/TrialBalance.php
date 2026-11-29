@@ -27,8 +27,15 @@ class TrialBalance extends Component
     /** null = consolidate all units */
     public mixed $unit_id = null;
 
-    /** Format Y-m */
+    /** 'monthly' | 'semester' | 'yearly' */
+    public string $mode = 'monthly';
+
+    /** Y-m format for monthly, Y for yearly */
     public string $period = '';
+
+    public string $semester = '1';
+
+    public string $semesterYear = '';
 
     public function mount(): void
     {
@@ -41,7 +48,49 @@ class TrialBalance extends Component
             $this->unit_id = 'bumdes';
         }
 
-        $this->period = Carbon::now()->format('Y-m');
+        $now = Carbon::now();
+        $this->period = $now->format('Y-m');
+        $this->semesterYear = (string) SafeDates::year($now->format('Y'));
+        $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
+    }
+
+    public function updatedMode(): void
+    {
+        $now = Carbon::now();
+
+        if ($this->mode === 'yearly') {
+            $this->period = (string) SafeDates::year($now->format('Y'));
+        } elseif ($this->mode === 'semester') {
+            $this->semesterYear = (string) SafeDates::year($now->format('Y'));
+            $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
+        } else {
+            $this->period = $now->format('Y-m');
+        }
+    }
+
+    /**
+     * Clamp the client-writable period once Livewire has assigned it: a crafted
+     * payload must never describe a month/semester/year that has not happened yet.
+     *
+     * Livewire gives the "updating" hook no way to replace the incoming value, so
+     * the clamp runs after assignment and writes the corrected value back.
+     */
+    public function updatedPeriod(): void
+    {
+        $this->period = $this->mode === 'yearly'
+            ? (string) SafeDates::year($this->period)
+            : SafeDates::month($this->period)->format('Y-m');
+    }
+
+    public function updatedSemesterYear(): void
+    {
+        $this->semesterYear = (string) SafeDates::year($this->semesterYear);
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
+    }
+
+    public function updatedSemester(): void
+    {
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
     }
 
     private function getNormalBalanceType(string $type): string
@@ -59,13 +108,24 @@ class TrialBalance extends Component
         return ! Auth::user()?->hasRole('kepala_unit') && ($this->unit_id === 'bumdes' || empty($this->unit_id));
     }
 
+    /**
+     * @return array{0: Carbon, 1: Carbon}
+     */
     private function periodRange(): array
     {
+        if ($this->mode === 'yearly') {
+            return SafeDates::yearRange($this->period);
+        }
+
+        if ($this->mode === 'semester') {
+            return SafeDates::semesterRange($this->semester, $this->semesterYear);
+        }
+
         $date = SafeDates::month($this->period);
 
         return [
             $date->copy()->startOfMonth(),
-            $date->copy()->endOfMonth(),
+            $date->copy()->endOfMonth()->min(Carbon::today()->endOfDay()),
         ];
     }
 
@@ -140,6 +200,14 @@ class TrialBalance extends Component
     {
         // Guard through SafeDates so a crafted user-supplied period string
         // falls back to the current month instead of throwing a 500.
+        if ($this->mode === 'yearly') {
+            return 'Tahun '.SafeDates::year($this->period);
+        }
+
+        if ($this->mode === 'semester') {
+            return 'Semester '.SafeDates::semester($this->semester, $this->semesterYear).' Tahun '.SafeDates::year($this->semesterYear);
+        }
+
         return SafeDates::month($this->period)->translatedFormat('F Y');
     }
 
@@ -168,13 +236,13 @@ class TrialBalance extends Component
             $startDay = $startDate->format('Y-m-d');
             $endDay = $endDate->format('Y-m-d');
 
-            // Strictly monthly: only the filtered month's movements, no prior accumulation/injection.
+            // Strictly the filtered period: only its movements, no prior accumulation/injection.
             $monthlyQuery = JournalEntry::whereBetween('transaction_date', [$startDay, $endDay]);
             $this->applyReportScope($monthlyQuery);
             $balancePerAccount = $this->sumDebitCreditPerAccount($monthlyQuery);
 
-            // BUMDes scope: the opening balance (cash plus prior-month profit/loss) and the
-            // current month's unit income are injected as virtual entries.
+            // BUMDes scope: the opening balance (cash plus prior-period profit/loss) and the
+            // current period's unit income are injected as virtual entries.
             if ($this->isBumdesScope()) {
                 $openingBalance = BumdesCashBalance::getOpeningBalance($startDate);
                 $netUnitIncome = BumdesCashBalance::getTotalNetUnitIncome($startDate, $endDate);
@@ -215,7 +283,7 @@ class TrialBalance extends Component
                 $prefix = substr($account->code, 0, 3);
                 $firstDigit = substr($account->code, 0, 1);
 
-                // Profit/loss from the filtered month's movements (nominal accounts are already monthly).
+                // Profit/loss from the filtered period's movements (nominal accounts are never carried forward).
                 // Classify by account type, not code prefix: 7-x holds both pendapatan_lain
                 // and beban_lain, and the prefix alone would treat expenses as revenue.
                 if (in_array($account->type, ['pendapatan', 'pendapatan_lain'], true)) {

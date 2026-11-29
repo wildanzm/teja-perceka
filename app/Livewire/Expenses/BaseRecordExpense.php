@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\BusinessUnit;
 use App\Models\JournalEntry;
 use App\Support\Rupiah;
+use App\Support\SafeDates;
 use App\Support\VoucherNumber;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,6 +22,11 @@ use Livewire\Component;
 /**
  * Shared Livewire workflow for recording, listing, editing, and deleting
  * cash-out expense vouchers with serialized, collision-free voucher numbering.
+ *
+ * @property-read EloquentCollection<int, JournalEntry> $history
+ * @property-read float $historyTotal
+ * @property-read EloquentCollection<int, Account> $expenseAccounts
+ * @property-read list<array{id: string, label: string}> $expenseAccountOptions
  */
 abstract class BaseRecordExpense extends Component
 {
@@ -36,7 +42,7 @@ abstract class BaseRecordExpense extends Component
 
     public string $transactionDate = '';
 
-    /** @var array<int, array{account_id: string|int, description: string, amount: string|float|int}> */
+    /** @var array<int, array{account_id: string|int|null, description: string|null, amount: string|float|int|null}> */
     public array $items = [];
 
     public float $totalExpense = 0;
@@ -105,7 +111,6 @@ abstract class BaseRecordExpense extends Component
     public function removeItem(int $index): void
     {
         array_splice($this->items, $index, 1);
-        $this->items = array_values($this->items);
         $this->recalculateTotal();
     }
 
@@ -155,12 +160,16 @@ abstract class BaseRecordExpense extends Component
         }
 
         $validated = $this->validate([
-            'transactionDate' => ['required', 'date'],
+            'transactionDate' => ['required', 'date', 'date_format:Y-m-d', 'before_or_equal:today'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.account_id' => ['required', $this->expenseAccountRule()],
             'items.*.description' => ['required', 'string', 'max:500'],
             'items.*.amount' => ['required', 'numeric', 'min:1', 'max:9999999999999'],
         ], [
+            'transactionDate.required' => 'Tanggal pengeluaran wajib diisi.',
+            'transactionDate.date' => 'Format tanggal pengeluaran tidak valid.',
+            'transactionDate.date_format' => 'Format tanggal pengeluaran tidak valid.',
+            'transactionDate.before_or_equal' => 'Tanggal pengeluaran tidak boleh melebihi hari ini.',
             'items.required' => 'Minimal satu item pengeluaran harus diisi.',
             'items.*.account_id.required' => 'Pilih jenis biaya untuk setiap item.',
             'items.*.account_id.exists' => 'Jenis biaya yang dipilih tidak valid.',
@@ -183,7 +192,7 @@ abstract class BaseRecordExpense extends Component
             return;
         }
 
-        $date = Carbon::parse($validated['transactionDate']);
+        $date = SafeDates::day($validated['transactionDate']);
         $formattedDate = $date->format('Y-m-d');
         $prefix = $this->voucherPrefix();
 
@@ -247,7 +256,7 @@ abstract class BaseRecordExpense extends Component
             return;
         }
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Pengeluaran unit berhasil dicatat!');
+        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Pengeluaran berhasil dicatat!');
 
         $this->reset(['items', 'totalExpense']);
         $this->transactionDate = Carbon::today()->format('Y-m-d');
@@ -264,10 +273,9 @@ abstract class BaseRecordExpense extends Component
             return;
         }
 
+        $this->resetErrorBag();
         $this->editingJournalId = $debitJournal->id;
-        $this->editDate = $debitJournal->transaction_date
-            ? Carbon::parse($debitJournal->transaction_date)->format('Y-m-d')
-            : Carbon::today()->format('Y-m-d');
+        $this->editDate = $debitJournal->transaction_date->format('Y-m-d');
         $this->editAccountId = (string) $debitJournal->account_id;
         $this->editDescription = $debitJournal->description;
         $this->editAmount = $debitJournal->debit;
@@ -284,12 +292,22 @@ abstract class BaseRecordExpense extends Component
         $this->editDescription = trim($this->editDescription);
 
         $validated = $this->validate([
-            'editDate' => ['required', 'date'],
+            'editDate' => ['required', 'date', 'date_format:Y-m-d', 'before_or_equal:today'],
             'editAccountId' => ['required', $this->expenseAccountRule()],
             'editDescription' => ['required', 'string', 'max:500'],
             'editAmount' => ['required', 'numeric', 'min:1', 'max:9999999999999'],
         ], [
+            'editDate.required' => 'Tanggal pengeluaran wajib diisi.',
+            'editDate.date' => 'Format tanggal pengeluaran tidak valid.',
+            'editDate.date_format' => 'Format tanggal pengeluaran tidak valid.',
+            'editDate.before_or_equal' => 'Tanggal pengeluaran tidak boleh melebihi hari ini.',
+            'editAccountId.required' => 'Pilih jenis biaya.',
             'editAccountId.exists' => 'Jenis biaya yang dipilih tidak valid.',
+            'editDescription.required' => 'Keterangan wajib diisi.',
+            'editDescription.max' => 'Keterangan terlalu panjang.',
+            'editAmount.required' => 'Nominal wajib diisi.',
+            'editAmount.min' => 'Nominal harus lebih dari 0.',
+            'editAmount.max' => 'Nominal terlalu besar.',
         ]);
 
         $anchor = $this->findScopedExpenseAnchor($this->editingJournalId);
@@ -298,10 +316,10 @@ abstract class BaseRecordExpense extends Component
             return;
         }
 
-        $newDate = Carbon::parse($validated['editDate'])->format('Y-m-d');
+        $newDate = SafeDates::day($validated['editDate'])->format('Y-m-d');
         $newMonth = substr($newDate, 0, 7);
         $anchorPrefix = $this->resolveVoucherPrefix((string) $anchor->voucher_number);
-        $anchorMonth = Carbon::parse($anchor->transaction_date)->format('Y-m');
+        $anchorMonth = $anchor->transaction_date->format('Y-m');
 
         $scopes = [];
         if ($anchorPrefix !== null) {
@@ -323,7 +341,7 @@ abstract class BaseRecordExpense extends Component
                     $firstJournal = $journals->first();
                     $oldDailyTransactionId = $firstJournal->daily_transaction_id;
                     $prefix = $this->resolveVoucherPrefix((string) $firstJournal->voucher_number);
-                    $oldDate = Carbon::parse($firstJournal->transaction_date)->format('Y-m-d');
+                    $oldDate = $firstJournal->transaction_date->format('Y-m-d');
                     $oldMonth = substr($oldDate, 0, 7);
                     $cashAccountId = (int) Account::where('code', self::CASH_ACCOUNT_CODE)->firstOrFail(['id'])->id;
                     $newDailyTransactionId = $newDate !== $oldDate
@@ -421,7 +439,7 @@ abstract class BaseRecordExpense extends Component
         }
 
         $anchorPrefix = $this->resolveVoucherPrefix((string) $anchor->voucher_number);
-        $anchorMonth = Carbon::parse($anchor->transaction_date)->format('Y-m');
+        $anchorMonth = $anchor->transaction_date->format('Y-m');
         $scopes = $anchorPrefix !== null ? [[$anchorPrefix, $anchorMonth, $this->unitId]] : [];
 
         try {
@@ -436,7 +454,7 @@ abstract class BaseRecordExpense extends Component
                     $firstJournal = $journals->first();
                     $dailyTransactionId = $firstJournal->daily_transaction_id;
                     $prefix = $this->resolveVoucherPrefix((string) $firstJournal->voucher_number);
-                    $month = Carbon::parse($firstJournal->transaction_date)->format('Y-m');
+                    $month = $firstJournal->transaction_date->format('Y-m');
 
                     JournalEntry::whereIn('id', $journals->pluck('id')->all())->delete();
 
@@ -463,17 +481,47 @@ abstract class BaseRecordExpense extends Component
 
     public function updatedFilterMode(): void
     {
-        $today = Carbon::today();
-        match ($this->filterMode) {
-            'daily' => $this->filterDate = $this->filterDate ?: $today->format('Y-m-d'),
-            'monthly' => $this->filterMonth = $this->filterMonth ?: $today->format('Y-m'),
-            'semester' => [
-                $this->filterSemester = $this->filterSemester ?: '1',
-                $this->filterSemesterYear = $this->filterSemesterYear ?: $today->format('Y'),
-            ],
-            'yearly' => $this->filterYear = $this->filterYear ?: $today->format('Y'),
-            default => $this->filterDate = $this->filterDate ?: $today->format('Y-m-d'),
-        };
+        $this->normalizeFilterPeriod();
+    }
+
+    /**
+     * Force the active filter period back inside what can exist today. Applied on
+     * mount and on every period change so a forged payload (future semester,
+     * semester 2 before July, year ahead) collapses to the current period.
+     */
+    protected function normalizeFilterPeriod(): void
+    {
+        $this->filterDate = SafeDates::day($this->filterDate)->format('Y-m-d');
+        $this->filterMonth = SafeDates::month($this->filterMonth)->format('Y-m');
+        $this->filterSemesterYear = (string) SafeDates::year($this->filterSemesterYear);
+        $this->filterSemester = SafeDates::semester($this->filterSemester, $this->filterSemesterYear);
+        $this->filterYear = (string) SafeDates::year($this->filterYear);
+    }
+
+    public function updatedFilterDate(): void
+    {
+        $this->filterDate = SafeDates::day($this->filterDate)->format('Y-m-d');
+    }
+
+    public function updatedFilterMonth(): void
+    {
+        $this->filterMonth = SafeDates::month($this->filterMonth)->format('Y-m');
+    }
+
+    public function updatedFilterSemesterYear(): void
+    {
+        $this->filterSemesterYear = (string) SafeDates::year($this->filterSemesterYear);
+        $this->filterSemester = SafeDates::semester($this->filterSemester, $this->filterSemesterYear);
+    }
+
+    public function updatedFilterSemester(): void
+    {
+        $this->filterSemester = SafeDates::semester($this->filterSemester, $this->filterSemesterYear);
+    }
+
+    public function updatedFilterYear(): void
+    {
+        $this->filterYear = (string) SafeDates::year($this->filterYear);
     }
 
     /**
@@ -522,20 +570,19 @@ abstract class BaseRecordExpense extends Component
     }
 
     /**
-     * Safe JSON-serializable option list for Alpine dropdowns (prevents JS injection).
-     *
      * @return list<array{id: string, label: string}>
      */
     #[Computed]
     public function expenseAccountOptions(): array
     {
-        return $this->expenseAccounts
-            ->map(fn (Account $account): array => [
-                'id' => (string) $account->id,
-                'label' => $account->code.' - '.$account->name,
-            ])
-            ->values()
-            ->all();
+        return array_values(
+            $this->expenseAccounts
+                ->map(fn (Account $account): array => [
+                    'id' => (string) $account->id,
+                    'label' => $account->code.' - '.$account->name,
+                ])
+                ->all()
+        );
     }
 
     public function render(): View
@@ -554,6 +601,9 @@ abstract class BaseRecordExpense extends Component
 
     abstract protected function voucherPrefix(): string;
 
+    /**
+     * @return view-string
+     */
     abstract protected function viewName(): string;
 
     protected function resolveDailyTransactionId(string $transactionDate): ?int
@@ -617,7 +667,7 @@ abstract class BaseRecordExpense extends Component
             return new EloquentCollection;
         }
 
-        $monthStart = Carbon::parse($anchor->transaction_date)->startOfMonth();
+        $monthStart = $anchor->transaction_date->copy()->startOfMonth();
         $nextMonthStart = $monthStart->copy()->addMonth();
 
         $query = JournalEntry::query()
@@ -649,7 +699,7 @@ abstract class BaseRecordExpense extends Component
         $this->filterMode = 'daily';
         $this->filterDate = $today->format('Y-m-d');
         $this->filterMonth = $today->format('Y-m');
-        $this->filterSemester = $today->month <= 6 ? '1' : '2';
+        $this->filterSemester = SafeDates::canOpenSemester2() ? '2' : '1';
         $this->filterSemesterYear = $today->format('Y');
         $this->filterYear = $today->format('Y');
     }
@@ -674,25 +724,25 @@ abstract class BaseRecordExpense extends Component
     {
         return match ($this->filterMode) {
             'monthly' => (function (): array {
-                $start = Carbon::parse(($this->filterMonth ?: date('Y-m')).'-01')->startOfMonth();
+                $start = SafeDates::month($this->filterMonth)->startOfMonth();
 
                 return [$start->format('Y-m-d'), $start->copy()->addMonth()->format('Y-m-d')];
             })(),
             'semester' => (function (): array {
-                $year = (int) ($this->filterSemesterYear ?: date('Y'));
+                $year = SafeDates::year($this->filterSemesterYear);
                 $startMonth = $this->filterSemester === '1' ? 1 : 7;
                 $start = Carbon::create($year, $startMonth, 1)->startOfMonth();
 
                 return [$start->format('Y-m-d'), $start->copy()->addMonths(6)->format('Y-m-d')];
             })(),
             'yearly' => (function (): array {
-                $year = (int) ($this->filterYear ?: date('Y'));
+                $year = SafeDates::year($this->filterYear);
                 $start = Carbon::create($year, 1, 1)->startOfDay();
 
                 return [$start->format('Y-m-d'), $start->copy()->addYear()->format('Y-m-d')];
             })(),
             default => (function (): array {
-                $start = Carbon::parse($this->filterDate ?: Carbon::today()->format('Y-m-d'))->startOfDay();
+                $start = SafeDates::day($this->filterDate)->startOfDay();
 
                 return [$start->format('Y-m-d'), $start->copy()->addDay()->format('Y-m-d')];
             })(),

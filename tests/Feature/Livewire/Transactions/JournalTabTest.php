@@ -110,3 +110,22 @@ test('read-only roles cannot delete journals', function () {
 
     expect($entry->fresh())->not->toBeNull();
 });
+
+test('read-only roles cannot export journal pdf', function (string $role) {
+    $this->actingAs(createUserWithRole($role));
+
+    Livewire::test(JournalTab::class, ['mode' => 'monthly', 'month' => '2026-09'])
+        ->assertSet('canExportPdf', false)
+        ->assertDontSee(route('history-recap.journal-preview', absolute: false));
+})->with(['pengawas', 'kepala_desa']);
+
+test('operational roles can export journal pdf in reporting modes', function (string $role) {
+    $unit = $role === 'kepala_unit' ? BusinessUnit::where('code', 'SC')->firstOrFail() : null;
+    $this->actingAs(createUserWithRole($role, $unit));
+
+    Livewire::test(JournalTab::class, [
+        'unitId' => $unit?->id,
+        'mode' => 'monthly',
+        'month' => '2026-09',
+    ])->assertSet('canExportPdf', true);
+})->with(['bendahara', 'kepala_unit']);

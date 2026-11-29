@@ -3,11 +3,15 @@
 
     <div class="bg-white p-4 sm:p-6 rounded-xl border border-brand-100 shadow-sm">
         <h2 class="text-base sm:text-lg font-semibold mb-4 text-zinc-900">Filter Laporan</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        {{-- One row on desktop so the whole filter reads at a glance; below lg the
+             controls stack because three fields cannot share a phone width. The row
+             wraps rather than clipping, so the semester pair keeps its full text. --}}
+        <div class="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:flex-wrap lg:items-end">
             @unless($this->isKepalaUnit)
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-sm font-medium text-zinc-700">Entitas / Unit Usaha</label>
-                    <select wire:model.live.debounce.250ms="unit_id" class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none focus:outline-none transition-colors font-medium">
+                <div class="flex w-full min-w-0 flex-col gap-1.5 lg:w-48 lg:shrink-0">
+                    <label for="tb-unit" class="text-sm font-medium text-zinc-700">Entitas / Unit Usaha</label>
+                    <select id="tb-unit" wire:model.live.debounce.250ms="unit_id"
+                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 font-medium shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                         <option value="bumdes">BUMDes</option>
                         <option value="all">Semua Unit Usaha</option>
                         <optgroup label="Per Unit Usaha">
@@ -19,29 +23,61 @@
                 </div>
             @endunless
 
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-sm font-medium text-zinc-700">Periode</label>
-                    <div wire:ignore x-data="{ val: $wire.entangle('period').live }">
-    <input type="text" x-model="val"
-        x-init="window.flatpickr($el, {
-            locale: window.flatpickrIndonesian,
-            plugins: [
-                new window.flatpickrMonthSelect({
-                    shorthand: false,
-                    dateFormat: 'Y-m',
-                    altFormat: 'F Y',
-                    theme: 'light'
-                })
-            ],
-            defaultDate: val,
-            altInput: true,
-            disableMobile: true
-        })"
-        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none focus:outline-none transition-colors cursor-pointer" />
-</div>
-                </div>
+            <div class="flex w-full min-w-0 flex-col gap-1.5 lg:w-36 lg:shrink-0">
+                <label for="tb-mode" class="text-sm font-medium text-zinc-700">Mode Periode</label>
+                <select id="tb-mode" wire:model.live.debounce.250ms="mode"
+                    class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                    <option value="monthly">Bulanan</option>
+                    <option value="semester">Semester</option>
+                    <option value="yearly">Tahunan</option>
+                </select>
+            </div>
+
+            {{-- Period picker. Semester and year are both dropdowns, matching Catat Pengeluaran. --}}
+            <div class="flex w-full min-w-0 flex-col gap-1.5 lg:w-auto lg:flex-none">
+                @if ($mode === 'monthly')
+                    <x-date-field
+                        id="tb-period"
+                        property="period"
+                        mode="month"
+                        label="Bulan"
+                        max-today
+                        live />
+                @elseif ($mode === 'semester')
+                    {{-- One group label above two fields: no inner label, so both keep
+                         the shared control height. The wrapper sizes to its content
+                         (not grid-cols-2) because a fixed 2-column split clipped the
+                         semester text at common laptop widths. --}}
+                    <span id="tb-semester-label" class="text-sm font-medium text-zinc-700">Semester</span>
+                    <div class="flex items-center gap-2">
+                        <select id="tb-semester" wire:model.live.debounce.250ms="semester"
+                            aria-labelledby="tb-semester-label"
+                            class="block w-full min-w-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer lg:w-52">
+                            <option value="1">Semester 1 (Jan - Jun)</option>
+                            @if (\App\Support\SafeDates::canOpenSemester2())
+                                <option value="2">Semester 2 (Jul - Des)</option>
+                            @endif
+                        </select>
+                        <select id="tb-semester-year" wire:model.live.debounce.500ms="semesterYear"
+                            aria-label="Tahun semester"
+                            class="block w-24 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                            @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
+                                <option value="{{ $year }}">{{ $year }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                @else
+                    <label for="tb-year" class="text-sm font-medium text-zinc-700">Tahun</label>
+                    <select id="tb-year" wire:model.live.debounce.500ms="period"
+                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                        @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
+                            <option value="{{ $year }}">{{ $year }}</option>
+                        @endfor
+                    </select>
+                @endif
             </div>
         </div>
+    </div>
 
         @php $data = $this->reportData; @endphp
 
@@ -49,6 +85,7 @@
             <div class="px-4 sm:px-6 py-4 border-b border-zinc-100 text-center">
                 <p class="text-sm font-bold text-zinc-900 uppercase">{{ $entityName }}</p>
                 <p class="text-sm font-bold text-zinc-900 uppercase">NERACA SALDO</p>
+                <p class="mt-1 text-sm font-semibold text-zinc-600 uppercase">{{ $this->periodLabel }}</p>
             </div>
 
             <div class="flex flex-col md:flex-row w-full text-sm text-zinc-700">
@@ -183,6 +220,6 @@
         </div>
 
         @if($this->canPrint)
-            <x-report-actions :preview-url="route('reports.preview', ['report' => 'neraca-saldo', 'unit' => $unit_id, 'period' => $period])" sticky />
+            <x-report-actions :preview-url="route('reports.preview', ['report' => 'neraca-saldo', 'unit' => $unit_id, 'mode' => $mode, 'period' => $period, 'semester' => $semester, 'semester_year' => $semesterYear])" sticky />
         @endif
     </div>

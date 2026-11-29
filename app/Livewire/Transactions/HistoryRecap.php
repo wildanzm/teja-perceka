@@ -3,6 +3,7 @@
 namespace App\Livewire\Transactions;
 
 use App\Models\BusinessUnit;
+use App\Support\SafeDates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -96,15 +97,51 @@ class HistoryRecap extends Component
         // Default all modes to current period
         $now = Carbon::now();
         $this->transactionDate = $now->format('Y-m-d');
-        $this->week = $now->startOfWeek()->format('Y-m-d');
+        $this->week = $now->copy()->startOfWeek()->format('Y-m-d');
         $this->month = $now->format('Y-m');
-        $this->semesterYear = $now->format('Y');
-        $this->semester = $now->month <= 6 ? '1' : '2';
-        $this->year = $now->format('Y');
+        $this->semesterYear = (string) SafeDates::year($now->format('Y'));
+        $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
+        $this->year = (string) SafeDates::year($now->format('Y'));
 
         if (! in_array($this->tab, ['revenue', 'journal'])) {
             $this->tab = 'revenue';
         }
+    }
+
+    /**
+     * The period filters are client-writable, so each one is clamped on the way
+     * in: a hand-crafted payload can never list a day/week/month/semester/year
+     * that has not happened yet.
+     */
+    public function updatedTransactionDate(): void
+    {
+        $this->transactionDate = SafeDates::day($this->transactionDate)->format('Y-m-d');
+    }
+
+    public function updatedWeek(): void
+    {
+        $this->week = SafeDates::week($this->week)->format('Y-m-d');
+    }
+
+    public function updatedMonth(): void
+    {
+        $this->month = SafeDates::month($this->month)->format('Y-m');
+    }
+
+    public function updatedSemesterYear(): void
+    {
+        $this->semesterYear = (string) SafeDates::year($this->semesterYear);
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
+    }
+
+    public function updatedSemester(): void
+    {
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
+    }
+
+    public function updatedYear(): void
+    {
+        $this->year = (string) SafeDates::year($this->year);
     }
 
     private function isWeeklyUnit(?BusinessUnit $unit): bool

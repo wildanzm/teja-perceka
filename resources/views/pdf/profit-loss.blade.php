@@ -16,7 +16,6 @@
             line-height: 1.5;
         }
 
-        /* ── HEADER ── */
         .doc-header {
             text-align: center;
             margin-bottom: 20px;
@@ -25,7 +24,6 @@
         .doc-header .title   { font-size: 13px; font-weight: bold; text-transform: uppercase; }
         .doc-header .period { font-size: 11px; font-weight: bold; }
 
-        /* ── TABLE ── */
         .data-table {
             width: 100%;
             border-collapse: collapse;
@@ -72,7 +70,6 @@
         .font-mono { font-family: 'Times New Roman', Times, serif; }
         .indent { padding-left: 20px !important; }
 
-        /* ── FOOTER ── */
         .footer-sig {
             width: 100%;
             margin-top: 40px;
@@ -110,7 +107,6 @@
         </thead>
         <tbody>
 
-            {{-- ── OPERATING REVENUE ── --}}
             <tr class="row-group-header">
                 <td colspan="4">PENDAPATAN USAHA</td>
             </tr>
@@ -129,7 +125,6 @@
                 <td class="text-right">{{ $totalRevenue != 0 ? number_format($totalRevenue, 0, ',', '.') : '-' }}</td>
             </tr>
 
-            {{-- ── COST OF GOODS SOLD ── --}}
             <tr class="row-group-header">
                 <td colspan="4">HARGA POKOK PENJUALAN</td>
             </tr>
@@ -152,7 +147,6 @@
                 <td class="text-right">{{ $grossProfit != 0 ? number_format($grossProfit, 0, ',', '.') : '-' }}</td>
             </tr>
 
-            {{-- ── OPERATING EXPENSES ── --}}
             <tr class="row-group-header">
                 <td colspan="4">BIAYA USAHA</td>
             </tr>
@@ -171,7 +165,6 @@
                 <td class="text-right">{{ $totalExpenses != 0 ? number_format($totalExpenses, 0, ',', '.') : '-' }}</td>
             </tr>
 
-            {{-- ── OTHER INCOME & EXPENSES ── --}}
             <tr class="row-group-header">
                 <td colspan="4">PENDAPATAN & BIAYA LAIN-LAIN</td>
             </tr>
@@ -196,7 +189,6 @@
                 </tr>
             @endforeach
 
-            {{-- ── NET PROFIT ── --}}
             <tr class="row-laba">
                 <td colspan="3" class="text-right">LABA BERSIH</td>
                 <td class="text-right">{{ $netIncome != 0 ? number_format($netIncome, 0, ',', '.') : '-' }}</td>

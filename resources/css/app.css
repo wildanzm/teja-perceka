@@ -39,7 +39,7 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
-    /* Amber — used for edit buttons and warnings */
+    /* Amber, used for edit buttons and warnings */
     --color-amber-50: #fffbeb;
     --color-amber-100: #fef3c7;
     --color-amber-200: #fde68a;
@@ -106,6 +106,26 @@
         min-height: unset;
         min-width: unset;
     }
+
+    /* Afordansi kursor: sinyal pertama bahwa sebuah kontrol bisa dipakai.
+       Tailwind preflight mengembalikan button ke cursor default, jadi
+       dideklarasikan sekali di sini, bukan per komponen. */
+    button:not([disabled]),
+    [role="button"]:not([aria-disabled="true"]),
+    summary,
+    label[for],
+    select:not([disabled]),
+    input[type="checkbox"]:not([disabled]),
+    input[type="radio"]:not([disabled]),
+    input[type="file"]:not([disabled]) {
+        cursor: pointer;
+    }
+
+    button[disabled],
+    [aria-disabled="true"],
+    select[disabled] {
+        cursor: not-allowed;
+    }
 }
 
 [data-flux-field]:not(ui-radio, ui-checkbox) {
@@ -120,6 +140,14 @@ input:focus[data-flux-control],
 textarea:focus[data-flux-control],
 select:focus[data-flux-control] {
     @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
+}
+
+.flatpickr-monthSelect-month.flatpickr-disabled,
+.flatpickr-monthSelect-month.flatpickr-disabled:hover,
+.flatpickr-monthSelect-month.flatpickr-disabled:focus {
+    color: var(--color-zinc-400);
+    border-color: transparent;
+    cursor: not-allowed;
 }
 
 /* \[:where(&)\]:size-4 {

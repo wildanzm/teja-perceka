@@ -5,7 +5,10 @@ namespace App\Livewire\Transactions;
 use App\Models\Account;
 use App\Models\JournalEntry;
 use App\Support\Rupiah;
+use App\Support\SafeDates;
 use App\Support\VoucherNumber;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -17,12 +20,19 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
+/**
+ * @property-read EloquentCollection<int, JournalEntry> $history
+ * @property-read float $historyTotal
+ * @property-read EloquentCollection<int, Account> $revenueAccounts
+ * @property-read list<array{id: string, label: string}> $revenueAccountOptions
+ */
 #[Layout('layouts.app')]
 #[Title('Input Transaksi')]
 class RecordIncome extends Component
 {
     public string $transactionDate = '';
 
+    /** @var array<int, array{account_id: string|int|null, description: string|null, amount: string|float|int|null}> */
     public array $items = [];
 
     public float $totalIncome = 0;
@@ -89,7 +99,7 @@ class RecordIncome extends Component
         $this->filterMode = 'daily';
         $this->filterDate = $today->format('Y-m-d');
         $this->filterMonth = $today->format('Y-m');
-        $this->filterSemester = $today->month <= 6 ? '1' : '2';
+        $this->filterSemester = SafeDates::canOpenSemester2() ? '2' : '1';
         $this->filterSemesterYear = $today->format('Y');
         $this->filterYear = $today->format('Y');
 
@@ -108,7 +118,6 @@ class RecordIncome extends Component
     public function removeItem(int $index): void
     {
         array_splice($this->items, $index, 1);
-        $this->items = array_values($this->items);
         $this->calculateTotal();
     }
 
@@ -151,7 +160,7 @@ class RecordIncome extends Component
         $this->filterMode = 'daily';
         $this->filterDate = $today->format('Y-m-d');
         $this->filterMonth = $today->format('Y-m');
-        $this->filterSemester = $today->month <= 6 ? '1' : '2';
+        $this->filterSemester = SafeDates::canOpenSemester2() ? '2' : '1';
         $this->filterSemesterYear = $today->format('Y');
         $this->filterYear = $today->format('Y');
     }
@@ -169,33 +178,43 @@ class RecordIncome extends Component
     {
         foreach ($this->items as $index => $item) {
             $this->items[$index]['amount'] = Rupiah::parse($item['amount'] ?? null);
+            $this->items[$index]['description'] = trim((string) ($item['description'] ?? ''));
         }
 
-        $this->validate([
-            'transactionDate' => 'required|date',
-            'items' => 'required|array|min:1',
+        $validated = $this->validate([
+            'transactionDate' => ['required', 'date', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'items' => ['required', 'array', 'min:1'],
             'items.*.account_id' => ['required', $this->revenueAccountRule()],
-            'items.*.description' => 'required|string|max:500',
-            'items.*.amount' => 'required|numeric|min:1|max:9999999999999',
+            'items.*.description' => ['required', 'string', 'max:500'],
+            'items.*.amount' => ['required', 'numeric', 'min:1', 'max:9999999999999'],
         ], [
+            'transactionDate.required' => 'Tanggal transaksi wajib diisi.',
+            'transactionDate.date' => 'Format tanggal transaksi tidak valid.',
+            'transactionDate.date_format' => 'Format tanggal transaksi tidak valid.',
+            'transactionDate.before_or_equal' => 'Tanggal transaksi tidak boleh melebihi hari ini.',
             'items.required' => 'Minimal satu item pendapatan harus diisi.',
             'items.*.account_id.required' => 'Pilih akun pendapatan untuk setiap item.',
+            'items.*.account_id.exists' => 'Akun pendapatan yang dipilih tidak valid.',
             'items.*.description.required' => 'Keterangan wajib diisi untuk setiap item.',
+            'items.*.description.max' => 'Keterangan terlalu panjang.',
             'items.*.amount.required' => 'Nominal wajib diisi untuk setiap item.',
             'items.*.amount.min' => 'Nominal harus lebih dari 0.',
             'items.*.amount.max' => 'Nominal terlalu besar.',
         ]);
 
-        $validItems = array_values(array_filter($this->items, fn ($item) => (float) ($item['amount'] ?? 0) > 0 && ! empty($item['account_id'])));
+        $validItems = array_values(array_filter(
+            $validated['items'],
+            fn (array $item): bool => (float) $item['amount'] > 0 && ! empty($item['account_id'])
+        ));
 
-        if (empty($validItems)) {
+        if ($validItems === []) {
             $this->addError('items', 'Minimal satu item pendapatan dengan nominal valid harus diisi.');
             $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Minimal satu item pendapatan dengan nominal valid harus diisi.');
 
             return;
         }
 
-        $date = Carbon::parse($this->transactionDate);
+        $date = SafeDates::day($validated['transactionDate']);
         $formattedDate = $date->format('Y-m-d');
 
         try {
@@ -264,7 +283,10 @@ class RecordIncome extends Component
         $this->showCreateModal = false;
     }
 
-    private function historyGroup(int $journalId, bool $lockForUpdate = false)
+    /**
+     * @return EloquentCollection<int, JournalEntry>
+     */
+    private function historyGroup(int $journalId, bool $lockForUpdate = false): EloquentCollection
     {
         $anchorQuery = JournalEntry::where('id', $journalId)
             ->whereNull('business_unit_id')
@@ -278,10 +300,10 @@ class RecordIncome extends Component
         $anchor = $anchorQuery->first();
 
         if (! $anchor) {
-            return collect();
+            return new EloquentCollection;
         }
 
-        $monthStart = Carbon::parse($anchor->transaction_date)->startOfMonth();
+        $monthStart = $anchor->transaction_date->copy()->startOfMonth();
         $nextMonthStart = $monthStart->copy()->addMonth();
 
         $groupQuery = JournalEntry::where('voucher_number', $anchor->voucher_number)
@@ -302,16 +324,15 @@ class RecordIncome extends Component
     public function editHistory(int $journalId): void
     {
         $group = $this->historyGroup($journalId);
-        $revenueJournal = $group->first(fn ($row) => $row->credit > 0);
+        $revenueJournal = $group->first(fn (JournalEntry $row): bool => $row->credit > 0);
 
         if (! $revenueJournal) {
             return;
         }
 
+        $this->resetErrorBag();
         $this->editingJournalId = $journalId;
-        $this->editDate = $revenueJournal->transaction_date
-            ? Carbon::parse($revenueJournal->transaction_date)->format('Y-m-d')
-            : Carbon::today()->format('Y-m-d');
+        $this->editDate = $revenueJournal->transaction_date->format('Y-m-d');
         $this->editAccountId = (string) $revenueJournal->account_id;
         $this->editDescription = $revenueJournal->description;
         $this->editAmount = $revenueJournal->credit;
@@ -320,21 +341,33 @@ class RecordIncome extends Component
 
     public function updateHistory(): void
     {
+        if (! $this->editingJournalId) {
+            return;
+        }
+
         $this->editAmount = Rupiah::parse($this->editAmount);
+        $this->editDescription = trim($this->editDescription);
 
         $validated = $this->validate([
-            'editDate' => 'required|date',
+            'editDate' => ['required', 'date', 'date_format:Y-m-d', 'before_or_equal:today'],
             'editAccountId' => ['required', $this->revenueAccountRule()],
-            'editDescription' => 'required|string|max:500',
-            'editAmount' => 'required|numeric|min:1|max:9999999999999',
+            'editDescription' => ['required', 'string', 'max:500'],
+            'editAmount' => ['required', 'numeric', 'min:1', 'max:9999999999999'],
         ], [
+            'editDate.required' => 'Tanggal transaksi wajib diisi.',
+            'editDate.date' => 'Format tanggal transaksi tidak valid.',
+            'editDate.date_format' => 'Format tanggal transaksi tidak valid.',
+            'editDate.before_or_equal' => 'Tanggal transaksi tidak boleh melebihi hari ini.',
             'editAccountId.required' => 'Pilih akun pendapatan.',
+            'editAccountId.exists' => 'Akun pendapatan yang dipilih tidak valid.',
             'editDescription.required' => 'Keterangan wajib diisi.',
+            'editDescription.max' => 'Keterangan terlalu panjang.',
             'editAmount.required' => 'Nominal wajib diisi.',
             'editAmount.min' => 'Nominal harus lebih dari 0.',
+            'editAmount.max' => 'Nominal terlalu besar.',
         ]);
 
-        $anchor = JournalEntry::where('id', (int) $this->editingJournalId)
+        $anchor = JournalEntry::where('id', $this->editingJournalId)
             ->whereNull('business_unit_id')
             ->whereNull('daily_transaction_id')
             ->where('voucher_number', 'like', 'DBM%')
@@ -344,10 +377,10 @@ class RecordIncome extends Component
             return;
         }
 
-        $newDate = Carbon::parse($validated['editDate'])->format('Y-m-d');
+        $newDate = SafeDates::day($validated['editDate'])->format('Y-m-d');
         $newMonth = substr($newDate, 0, 7);
         $anchorPrefix = VoucherNumber::prefixOf((string) $anchor->voucher_number);
-        $anchorMonth = Carbon::parse($anchor->transaction_date)->format('Y-m');
+        $anchorMonth = $anchor->transaction_date->format('Y-m');
 
         $scopes = [];
         if ($anchorPrefix !== null) {
@@ -365,8 +398,9 @@ class RecordIncome extends Component
                         return;
                     }
 
-                    $prefix = VoucherNumber::prefixOf((string) $journals->first()->voucher_number);
-                    $oldDate = Carbon::parse($journals->first()->transaction_date)->format('Y-m-d');
+                    $firstJournal = $journals->first();
+                    $prefix = VoucherNumber::prefixOf((string) $firstJournal->voucher_number);
+                    $oldDate = $firstJournal->transaction_date->format('Y-m-d');
                     $oldMonth = substr($oldDate, 0, 7);
                     $cashAccountId = (int) Account::where('code', '1-1100')->firstOrFail(['id'])->id;
 
@@ -421,6 +455,16 @@ class RecordIncome extends Component
 
     public function confirmDelete(int $journalId): void
     {
+        $exists = JournalEntry::where('id', $journalId)
+            ->whereNull('business_unit_id')
+            ->whereNull('daily_transaction_id')
+            ->where('voucher_number', 'like', 'DBM%')
+            ->exists();
+
+        if (! $exists) {
+            return;
+        }
+
         $this->deletingJournalId = $journalId;
         $this->showDeleteModal = true;
     }
@@ -437,27 +481,32 @@ class RecordIncome extends Component
             ->where('voucher_number', 'like', 'DBM%')
             ->first();
 
+        $deleted = false;
+
         if ($anchor) {
             $anchorPrefix = VoucherNumber::prefixOf((string) $anchor->voucher_number);
-            $anchorMonth = Carbon::parse($anchor->transaction_date)->format('Y-m');
+            $anchorMonth = $anchor->transaction_date->format('Y-m');
             $scopes = $anchorPrefix !== null ? [[$anchorPrefix, $anchorMonth, null]] : [];
 
             try {
-                VoucherNumber::withScopeLocks($scopes, function (): void {
-                    DB::transaction(function (): void {
+                $deleted = VoucherNumber::withScopeLocks($scopes, function (): bool {
+                    return DB::transaction(function (): bool {
                         $journals = $this->historyGroup((int) $this->deletingJournalId, lockForUpdate: true);
                         if ($journals->isEmpty()) {
-                            return;
+                            return false;
                         }
 
-                        $prefix = VoucherNumber::prefixOf((string) $journals->first()->voucher_number);
-                        $month = Carbon::parse($journals->first()->transaction_date)->format('Y-m');
+                        $firstJournal = $journals->first();
+                        $prefix = VoucherNumber::prefixOf((string) $firstJournal->voucher_number);
+                        $month = $firstJournal->transaction_date->format('Y-m');
 
                         JournalEntry::whereIn('id', $journals->pluck('id')->all())->delete();
 
                         if ($prefix !== null) {
                             VoucherNumber::renumberScope($prefix, $month, null);
                         }
+
+                        return true;
                     });
                 });
             } catch (\Throwable $e) {
@@ -471,48 +520,75 @@ class RecordIncome extends Component
         $this->showDeleteModal = false;
         $this->deletingJournalId = null;
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Data pendapatan berhasil dihapus.');
+        if ($deleted) {
+            $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Data pendapatan berhasil dihapus.');
+        }
     }
 
     public function updatedFilterMode(): void
     {
-        $today = Carbon::today();
-        match ($this->filterMode) {
-            'daily' => $this->filterDate = $this->filterDate ?: $today->format('Y-m-d'),
-            'monthly' => $this->filterMonth = $this->filterMonth ?: $today->format('Y-m'),
-            'semester' => [
-                $this->filterSemester = $this->filterSemester ?: '1',
-                $this->filterSemesterYear = $this->filterSemesterYear ?: $today->format('Y'),
-            ],
-            'yearly' => $this->filterYear = $this->filterYear ?: $today->format('Y'),
-            default => $this->filterDate = $this->filterDate ?: $today->format('Y-m-d'),
-        };
+        // Nothing to default: the period fields are always kept inside the
+        // window that can exist today by the updating* hooks below.
     }
 
+    /**
+     * Force each filter period back inside what can exist today, so a forged
+     * payload (future day/month, semester 2 before July, year ahead) collapses
+     * to a real period instead of an empty or impossible listing.
+     */
+    public function updatedFilterDate(): void
+    {
+        $this->filterDate = SafeDates::day($this->filterDate)->format('Y-m-d');
+    }
+
+    public function updatedFilterMonth(): void
+    {
+        $this->filterMonth = SafeDates::month($this->filterMonth)->format('Y-m');
+    }
+
+    public function updatedFilterSemesterYear(): void
+    {
+        $this->filterSemesterYear = (string) SafeDates::year($this->filterSemesterYear);
+        $this->filterSemester = SafeDates::semester($this->filterSemester, $this->filterSemesterYear);
+    }
+
+    public function updatedFilterSemester(): void
+    {
+        $this->filterSemester = SafeDates::semester($this->filterSemester, $this->filterSemesterYear);
+    }
+
+    public function updatedFilterYear(): void
+    {
+        $this->filterYear = (string) SafeDates::year($this->filterYear);
+    }
+
+    /**
+     * @return EloquentCollection<int, JournalEntry>
+     */
     #[Computed]
-    public function history()
+    public function history(): EloquentCollection
     {
         [$rangeStart, $exclusiveEnd] = match ($this->filterMode) {
             'monthly' => (function (): array {
-                $start = Carbon::parse(($this->filterMonth ?: date('Y-m')).'-01')->startOfMonth();
+                $start = SafeDates::month($this->filterMonth)->startOfMonth();
 
                 return [$start->format('Y-m-d'), $start->copy()->addMonth()->format('Y-m-d')];
             })(),
             'semester' => (function (): array {
-                $year = (int) ($this->filterSemesterYear ?: date('Y'));
+                $year = SafeDates::year($this->filterSemesterYear);
                 $startMonth = $this->filterSemester === '1' ? 1 : 7;
                 $start = Carbon::create($year, $startMonth, 1)->startOfMonth();
 
                 return [$start->format('Y-m-d'), $start->copy()->addMonths(6)->format('Y-m-d')];
             })(),
             'yearly' => (function (): array {
-                $year = (int) ($this->filterYear ?: date('Y'));
+                $year = SafeDates::year($this->filterYear);
                 $start = Carbon::create($year, 1, 1)->startOfDay();
 
                 return [$start->format('Y-m-d'), $start->copy()->addYear()->format('Y-m-d')];
             })(),
             default => (function (): array {
-                $start = Carbon::parse($this->filterDate ?: Carbon::today()->format('Y-m-d'))->startOfDay();
+                $start = SafeDates::day($this->filterDate)->startOfDay();
 
                 return [$start->format('Y-m-d'), $start->copy()->addDay()->format('Y-m-d')];
             })(),
@@ -527,6 +603,8 @@ class RecordIncome extends Component
             ->where('credit', '>', 0)
             ->where('transaction_date', '>=', $rangeStart)
             ->where('transaction_date', '<', $exclusiveEnd)
+            ->orderByRaw('LENGTH(voucher_number) ASC')
+            ->orderBy('voucher_number')
             ->orderBy('transaction_date')
             ->orderBy('id')
             ->get();
@@ -538,8 +616,11 @@ class RecordIncome extends Component
         return (float) $this->history->sum('credit');
     }
 
+    /**
+     * @return EloquentCollection<int, Account>
+     */
     #[Computed]
-    public function revenueAccounts()
+    public function revenueAccounts(): EloquentCollection
     {
         return Account::query()
             ->select(['id', 'code', 'name'])
@@ -555,16 +636,17 @@ class RecordIncome extends Component
     #[Computed]
     public function revenueAccountOptions(): array
     {
-        return $this->revenueAccounts
-            ->map(fn (Account $account): array => [
-                'id' => (string) $account->id,
-                'label' => $account->code.' - '.$account->name,
-            ])
-            ->values()
-            ->all();
+        return array_values(
+            $this->revenueAccounts
+                ->map(fn (Account $account): array => [
+                    'id' => (string) $account->id,
+                    'label' => $account->code.' - '.$account->name,
+                ])
+                ->all()
+        );
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.transactions.record-income', [
             'revenueAccounts' => $this->revenueAccounts,

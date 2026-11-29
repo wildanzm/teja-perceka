@@ -47,8 +47,8 @@ class ProfitLoss extends Component
         // Default to the current month/year
         $now = Carbon::now();
         $this->period = $this->mode === 'monthly' ? $now->format('Y-m') : $now->format('Y');
-        $this->semesterYear = $now->format('Y');
-        $this->semester = $now->month <= 6 ? '1' : '2';
+        $this->semesterYear = (string) SafeDates::year($now->format('Y'));
+        $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
     }
 
     public function updatedMode(): void
@@ -57,11 +57,34 @@ class ProfitLoss extends Component
         if ($this->mode === 'monthly') {
             $this->period = $now->format('Y-m');
         } elseif ($this->mode === 'yearly') {
-            $this->period = $now->format('Y');
+            $this->period = (string) SafeDates::year($now->format('Y'));
         } elseif ($this->mode === 'semester') {
-            $this->semesterYear = $now->format('Y');
-            $this->semester = $now->month <= 6 ? '1' : '2';
+            $this->semesterYear = (string) SafeDates::year($now->format('Y'));
+            $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
         }
+    }
+
+    /**
+     * A crafted payload can carry any period; clamp before it reaches a query
+     * so the report can never describe a month/semester/year that has not
+     * happened yet.
+     */
+    public function updatedPeriod(): void
+    {
+        $this->period = $this->mode === 'yearly'
+            ? (string) SafeDates::year($this->period)
+            : SafeDates::month($this->period)->format('Y-m');
+    }
+
+    public function updatedSemesterYear(): void
+    {
+        $this->semesterYear = (string) SafeDates::year($this->semesterYear);
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
+    }
+
+    public function updatedSemester(): void
+    {
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
     }
 
     public function isBumdesScope(): bool
@@ -72,34 +95,18 @@ class ProfitLoss extends Component
     private function periodRange(): array
     {
         if ($this->mode === 'yearly') {
-            $year = (int) ($this->period ?: Carbon::now()->format('Y'));
-
-            return [
-                Carbon::create($year, 1, 1)->startOfDay(),
-                Carbon::create($year, 12, 31)->endOfDay(),
-            ];
+            return SafeDates::yearRange($this->period);
         }
 
         if ($this->mode === 'semester') {
-            $year = (int) ($this->semesterYear ?: Carbon::now()->format('Y'));
-            if ($this->semester === '1') {
-                return [
-                    Carbon::create($year, 1, 1)->startOfDay(),
-                    Carbon::create($year, 6, 30)->endOfDay(),
-                ];
-            } else {
-                return [
-                    Carbon::create($year, 7, 1)->startOfDay(),
-                    Carbon::create($year, 12, 31)->endOfDay(),
-                ];
-            }
+            return SafeDates::semesterRange($this->semester, $this->semesterYear);
         }
 
         $date = SafeDates::month($this->period);
 
         return [
             $date->copy()->startOfMonth(),
-            $date->copy()->endOfMonth(),
+            $date->copy()->endOfMonth()->min(Carbon::today()->endOfDay()),
         ];
     }
 
@@ -112,7 +119,7 @@ class ProfitLoss extends Component
         if ($this->mode === 'semester') {
             $year = SafeDates::year($this->semesterYear);
 
-            return mb_strtoupper('Semester '.$this->semester.' Tahun '.$year, 'UTF-8');
+            return mb_strtoupper('Semester '.SafeDates::semester($this->semester, $this->semesterYear).' Tahun '.$year, 'UTF-8');
         }
 
         return mb_strtoupper(SafeDates::month($this->period)->translatedFormat('F Y'), 'UTF-8');

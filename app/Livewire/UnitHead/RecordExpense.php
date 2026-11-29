@@ -5,7 +5,7 @@ namespace App\Livewire\UnitHead;
 use App\Livewire\Expenses\BaseRecordExpense;
 use App\Models\BusinessUnit;
 use App\Models\DailyTransaction;
-use Illuminate\Support\Carbon;
+use App\Support\SafeDates;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -35,11 +35,14 @@ class RecordExpense extends BaseRecordExpense
 
     protected function voucherPrefix(): string
     {
-        $unitCode = $this->unit?->code ?? BusinessUnit::whereKey($this->unitId)->value('code') ?? 'XX';
+        $unitCode = $this->unit->code ?? BusinessUnit::whereKey($this->unitId)->value('code') ?? 'XX';
 
         return 'K'.strtoupper($unitCode);
     }
 
+    /**
+     * @return view-string
+     */
     protected function viewName(): string
     {
         return 'livewire.unit-head.record-expense';
@@ -47,7 +50,7 @@ class RecordExpense extends BaseRecordExpense
 
     protected function resolveDailyTransactionId(string $transactionDate): ?int
     {
-        $nextDay = Carbon::parse($transactionDate)->addDay()->format('Y-m-d');
+        $nextDay = SafeDates::day($transactionDate)->addDay()->format('Y-m-d');
 
         $id = DailyTransaction::query()
             ->where('business_unit_id', $this->unitId)

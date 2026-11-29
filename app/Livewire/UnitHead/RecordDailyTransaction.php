@@ -10,8 +10,12 @@ use App\Models\DailyTransaction;
 use App\Models\JournalEntry;
 use App\Models\TransactionCategory;
 use App\Models\TransactionItem;
+use App\Models\User;
 use App\Support\Rupiah;
+use App\Support\SafeDates;
 use App\Support\VoucherNumber;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +24,9 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
+/**
+ * @property-read EloquentCollection<int, TransactionCategory> $categoryList
+ */
 class RecordDailyTransaction extends Component
 {
     #[Locked]
@@ -30,18 +37,24 @@ class RecordDailyTransaction extends Component
 
     public string $transactionDate = '';
 
+    #[Locked]
     public ?string $endDate = null;
 
+    #[Locked]
     public bool $isWeekly = false;
 
     /** When set, the component is in edit mode for this DailyTransaction ID. */
     #[Locked]
     public ?int $editId = null;
 
+    #[Locked]
     public bool $isEditing = false;
 
-    // Holds the input state of each category
-    // Format: [category_id => ['quantity' => value, 'amount' => value, 'active' => boolean, 'subtotal' => value]]
+    /**
+     * Holds the input state of each category.
+     *
+     * @var array<int, array{type: string, quantity: string|int|null, amount: string|float|null, active: bool, subtotal: float|int}>
+     */
     public array $inputs = [];
 
     public bool $alreadySubmitted = false;
@@ -50,14 +63,29 @@ class RecordDailyTransaction extends Component
 
     public float $totalIncome = 0;
 
-    public function mount(?int $editId = null)
+    public function boot(): void
+    {
+        $this->authorizeUnitHead();
+    }
+
+    private function authorizeUnitHead(): User
     {
         $user = Auth::user();
 
-        // Restrict access to the kepala_unit role owning a business unit
-        if (! $user->hasRole('kepala_unit') || ! $user->business_unit_id) {
+        if (! $user || ! $user->hasRole('kepala_unit') || ! $user->business_unit_id) {
             abort(403, 'Akses ditolak. Anda bukan kepala unit yang valid.');
         }
+
+        if ($this->unitId !== null && $this->unitId !== $user->business_unit_id) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        return $user;
+    }
+
+    public function mount(?int $editId = null): void
+    {
+        $user = $this->authorizeUnitHead();
 
         $this->unitId = $user->business_unit_id;
         $this->unit = BusinessUnit::findOrFail($this->unitId);
@@ -127,10 +155,12 @@ class RecordDailyTransaction extends Component
 
     public function updatedTransactionDate(): void
     {
+        $this->resetErrorBag('transactionDate');
+
         if ($this->isWeekly) {
             // For weekly units (TPS), the user picks a specific day within the week.
             // Keep their chosen date and derive endDate as the end of that week.
-            $date = Carbon::parse($this->transactionDate);
+            $date = SafeDates::day($this->transactionDate);
             $this->endDate = $date->copy()->endOfWeek()->format('Y-m-d');
         }
 
@@ -142,30 +172,52 @@ class RecordDailyTransaction extends Component
         $this->recalculateSubtotals();
     }
 
-    public function updatedInputs()
+    public function updatedInputs(): void
     {
         $this->recalculateSubtotals();
     }
 
     private function checkAlreadySubmitted(): void
     {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->transactionDate)) {
+            $this->alreadySubmitted = false;
+
+            return;
+        }
+
+        try {
+            $parsed = Carbon::createFromFormat('!Y-m-d', $this->transactionDate);
+        } catch (\Throwable) {
+            $parsed = null;
+        }
+
+        if (! $parsed || ! $parsed->isValid() || $parsed->format('Y-m-d') !== $this->transactionDate) {
+            $this->alreadySubmitted = false;
+
+            return;
+        }
+
         $this->alreadySubmitted = DailyTransaction::where('business_unit_id', $this->unitId)
-            ->whereDate('transaction_date', $this->transactionDate)
+            ->whereDate('transaction_date', $parsed->format('Y-m-d'))
             ->exists();
     }
 
+    /**
+     * @return EloquentCollection<int, TransactionCategory>
+     */
     #[Computed]
-    public function categoryList()
+    public function categoryList(): EloquentCollection
     {
         return TransactionCategory::where('business_unit_id', $this->unitId)
             ->where('direction', TransactionType::Income)
-            ->get()->keyBy('id');
+            ->get()
+            ->keyBy('id');
     }
 
-    private function initCategoryInputs()
+    private function initCategoryInputs(): void
     {
         $this->inputs = [];
-        $currentYear = Carbon::parse($this->transactionDate)->year;
+        $currentYear = SafeDates::day($this->transactionDate)->year;
 
         foreach ($this->categoryList as $category) {
             // Special rule for yearly categories: hide when already submitted this year,
@@ -173,7 +225,7 @@ class RecordDailyTransaction extends Component
             if (! $this->isEditing && $category->type === CategoryType::Yearly) {
                 // Check whether it was already submitted in the current year
                 $yearlyExists = TransactionItem::where('transaction_category_id', $category->id)
-                    ->whereHas('dailyTransaction', function ($query) use ($currentYear) {
+                    ->whereHas('dailyTransaction', function ($query) use ($currentYear): void {
                         $query->whereYear('transaction_date', $currentYear);
                     })->exists();
 
@@ -192,10 +244,10 @@ class RecordDailyTransaction extends Component
         }
     }
 
-    private function recalculateSubtotals()
+    private function recalculateSubtotals(): void
     {
         $total = 0;
-        $date = Carbon::parse($this->transactionDate);
+        $date = SafeDates::day($this->transactionDate);
 
         foreach ($this->inputs as $id => $input) {
             $category = $this->categoryList->get($id);
@@ -226,14 +278,19 @@ class RecordDailyTransaction extends Component
         $this->totalIncome = $total;
     }
 
-    public function submit()
+    public function submit(): void
     {
-        $validCategoryIds = $this->categoryList->keys()->map(fn ($id) => (int) $id)->all();
+        $validCategoryIds = $this->categoryList->keys()->map(fn (int|string $id): int => (int) $id)->all();
 
         // Base validation
         $this->validate([
-            'transactionDate' => 'required|date',
+            'transactionDate' => ['required', 'date', 'date_format:Y-m-d', 'before_or_equal:today'],
             'totalIncome' => 'required|numeric|min:0|max:999999999999',
+        ], [
+            'transactionDate.required' => 'Tanggal transaksi wajib diisi.',
+            'transactionDate.date' => 'Format tanggal transaksi tidak valid.',
+            'transactionDate.date_format' => 'Format tanggal transaksi tidak valid.',
+            'transactionDate.before_or_equal' => 'Tanggal transaksi tidak boleh melebihi hari ini.',
         ]);
 
         foreach ($this->inputs as $categoryId => $input) {
@@ -244,11 +301,24 @@ class RecordDailyTransaction extends Component
             }
 
             $category = $this->categoryList->get($categoryId);
-            $quantity = $input['quantity'] ?? '';
-            $amount = $input['amount'] ?? '';
+            if (! $category) {
+                continue;
+            }
 
-            if ($amount !== '') {
-                $amount = Rupiah::parse($amount);
+            $quantity = $input['quantity'] ?? '';
+            $rawAmount = $input['amount'] ?? '';
+            $amount = '';
+
+            if ($rawAmount !== '') {
+                $trimmedAmount = trim((string) $rawAmount);
+                if (str_starts_with($trimmedAmount, '-') || ! preg_match('/\d/', $trimmedAmount)) {
+                    $this->addError("inputs.{$categoryId}.amount", 'Nominal tidak valid.');
+                    $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Nominal tidak valid.');
+
+                    return;
+                }
+
+                $amount = Rupiah::parse($trimmedAmount);
                 $this->inputs[$categoryId]['amount'] = $amount;
             }
 
@@ -273,7 +343,7 @@ class RecordDailyTransaction extends Component
                 return;
             }
 
-            if ($amount !== '' && (! is_numeric($amount) || (float) $amount < 0 || (float) $amount > 999999999999)) {
+            if ($amount !== '' && ($amount < 0 || $amount > 999999999999)) {
                 $this->addError("inputs.{$categoryId}.amount", 'Nominal tidak valid.');
                 $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Nominal tidak valid.');
 
@@ -290,6 +360,9 @@ class RecordDailyTransaction extends Component
             return;
         }
 
+        $date = SafeDates::day($this->transactionDate);
+        $this->endDate = $this->isWeekly ? $date->copy()->endOfWeek()->format('Y-m-d') : null;
+
         if (! $this->isEditing) {
             $this->checkAlreadySubmitted();
             if ($this->alreadySubmitted) {
@@ -301,16 +374,19 @@ class RecordDailyTransaction extends Component
         }
 
         if ($this->isEditing && $this->editId) {
-            return $this->executeUpdate();
-        } else {
-            return $this->executeCreate();
+            $this->executeUpdate();
+
+            return;
         }
+
+        $this->executeCreate();
     }
 
-    private function executeCreate()
+    private function executeCreate(): void
     {
-        $date = Carbon::parse($this->transactionDate);
-        $prefix = 'D'.strtoupper($this->unit->code ?? 'XX');
+        $date = SafeDates::day($this->transactionDate);
+        $unit = $this->unit ?? BusinessUnit::findOrFail($this->unitId);
+        $prefix = 'D'.strtoupper($unit->code);
 
         try {
             VoucherNumber::withScopeLocks([[$prefix, $date->format('Y-m'), $this->unitId]], function () use ($date): void {
@@ -318,7 +394,7 @@ class RecordDailyTransaction extends Component
                     $transaction = DailyTransaction::create([
                         'business_unit_id' => $this->unitId,
                         'user_id' => Auth::id(),
-                        'transaction_date' => $this->transactionDate,
+                        'transaction_date' => $date->format('Y-m-d'),
                         'end_date' => $this->endDate,
                         'total_income' => $this->totalIncome,
                     ]);
@@ -327,6 +403,10 @@ class RecordDailyTransaction extends Component
                         $subtotal = $input['subtotal'];
                         if ($subtotal > 0) {
                             $category = $this->categoryList->get($id);
+                            if (! $category) {
+                                continue;
+                            }
+
                             $unitPrice = 0;
                             $quantity = null;
 
@@ -363,7 +443,7 @@ class RecordDailyTransaction extends Component
         }
     }
 
-    private function executeUpdate()
+    private function executeUpdate(): void
     {
         $existingTransaction = DailyTransaction::where('business_unit_id', $this->unitId)
             ->find($this->editId);
@@ -374,8 +454,21 @@ class RecordDailyTransaction extends Component
             return;
         }
 
-        $date = Carbon::parse($this->transactionDate);
-        $prefix = 'D'.strtoupper($this->unit->code ?? 'XX');
+        $date = SafeDates::day($this->transactionDate);
+        $duplicateExists = DailyTransaction::where('business_unit_id', $this->unitId)
+            ->whereDate('transaction_date', $date->format('Y-m-d'))
+            ->where('id', '!=', $existingTransaction->id)
+            ->exists();
+
+        if ($duplicateExists) {
+            $this->addError('transactionDate', 'Transaksi untuk tanggal ini sudah pernah disimpan.');
+            $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
+
+            return;
+        }
+
+        $unit = $this->unit ?? BusinessUnit::findOrFail($this->unitId);
+        $prefix = 'D'.strtoupper($unit->code);
         $oldMonth = $existingTransaction->transaction_date->format('Y-m');
         $newMonth = $date->format('Y-m');
         $scopes = [[$prefix, $oldMonth, $this->unitId]];
@@ -394,7 +487,7 @@ class RecordDailyTransaction extends Component
 
                     // Update header
                     $transaction->update([
-                        'transaction_date' => $this->transactionDate,
+                        'transaction_date' => $date->format('Y-m-d'),
                         'end_date' => $this->endDate,
                         'total_income' => $this->totalIncome,
                         'user_id' => Auth::id(),
@@ -407,6 +500,10 @@ class RecordDailyTransaction extends Component
                         $subtotal = $input['subtotal'];
                         if ($subtotal > 0) {
                             $category = $this->categoryList->get($id);
+                            if (! $category) {
+                                continue;
+                            }
+
                             $unitPrice = 0;
                             $quantity = null;
 
@@ -448,6 +545,9 @@ class RecordDailyTransaction extends Component
             $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Transaksi berhasil diperbarui!');
             $this->dispatch('swal-redirect', url: route('history-recap'));
 
+        } catch (QueryException $e) {
+            report($e);
+            $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
         } catch (\Throwable $e) {
             report($e);
             $this->dispatch('swal-alert', icon: 'error', title: 'Gagal memperbarui', text: 'Terjadi kesalahan saat memperbarui transaksi.');
@@ -466,18 +566,20 @@ class RecordDailyTransaction extends Component
             throw new \Exception('Akun Kas (1-1100) tidak ditemukan di sistem. Harap hubungi administrator.');
         }
 
+        $unit = $this->unit ?? BusinessUnit::findOrFail($this->unitId);
         // Prefix: 'D' (Income) + business unit code
-        $unitCode = strtoupper($this->unit->code ?? 'XX');
+        $unitCode = strtoupper($unit->code);
         $numberPrefix = 'D'.$unitCode;
+        $formattedDate = $date->format('Y-m-d');
 
         // Chronological insert-and-shift within the prefix+month+unit scope.
-        $voucherNumber = VoucherNumber::next($numberPrefix, $date->format('Y-m-d'), $this->unitId)['number'];
-        $journalDescription = 'Pemasukan Harian - '.$this->unit->name;
+        $voucherNumber = VoucherNumber::next($numberPrefix, $formattedDate, $this->unitId)['number'];
+        $journalDescription = 'Pemasukan Harian - '.$unit->name;
 
         // 1. Record Debit to Cash account
         JournalEntry::create([
             'voucher_number' => $voucherNumber,
-            'transaction_date' => $this->transactionDate,
+            'transaction_date' => $formattedDate,
             'description' => $journalDescription,
             'account_id' => $cashAccount->id,
             'debit' => $this->totalIncome,
@@ -492,6 +594,10 @@ class RecordDailyTransaction extends Component
             $subtotal = $input['subtotal'];
             if ($subtotal > 0) {
                 $category = $this->categoryList->get($id);
+                if (! $category) {
+                    continue;
+                }
+
                 $accountId = $category->account_id;
                 if (! $accountId) {
                     throw new \Exception('Kategori "'.$category->name.'" belum terhubung ke Kode Akun (Chart of Account).');
@@ -508,7 +614,7 @@ class RecordDailyTransaction extends Component
         foreach ($creditGroups as $accountId => $creditAmount) {
             JournalEntry::create([
                 'voucher_number' => $voucherNumber,
-                'transaction_date' => $this->transactionDate,
+                'transaction_date' => $formattedDate,
                 'description' => $journalDescription,
                 'account_id' => $accountId,
                 'debit' => 0,
@@ -519,7 +625,7 @@ class RecordDailyTransaction extends Component
         }
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.unit-head.record-daily-transaction');
     }

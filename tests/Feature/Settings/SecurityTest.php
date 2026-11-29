@@ -5,6 +5,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Features;
+use Laravel\Passkeys\Passkeys;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -201,4 +202,103 @@ test('user can cancel disabling two factor', function () {
         ->assertSet('showDisableTwoFactorModal', false);
 
     expect($user->refresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
+});
+
+test('passkey options endpoints use localhost relying party id', function () {
+    $this->getJson(route('passkey.login-options'))
+        ->assertOk()
+        ->assertJsonPath('options.rpId', Passkeys::relyingPartyId());
+
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->getJson(route('passkey.registration-options'))
+        ->assertOk()
+        ->assertJsonPath('options.rp.id', Passkeys::relyingPartyId());
+});
+
+test('fortify passkeys config resolves env overrides and app url fallbacks', function () {
+    $keys = ['APP_URL', 'APP_KEY', 'PASSKEYS_RELYING_PARTY_ID', 'PASSKEYS_ALLOWED_ORIGINS', 'PASSKEYS_USER_HANDLE_SECRET'];
+    $original = [];
+
+    foreach ($keys as $key) {
+        $original[$key] = [
+            'env' => array_key_exists($key, $_ENV) ? $_ENV[$key] : null,
+            'has_env' => array_key_exists($key, $_ENV),
+            'server' => array_key_exists($key, $_SERVER) ? $_SERVER[$key] : null,
+            'has_server' => array_key_exists($key, $_SERVER),
+            'getenv' => getenv($key),
+        ];
+    }
+
+    $loadConfig = function (array $overrides) use ($keys): array {
+        foreach ($keys as $key) {
+            if (array_key_exists($key, $overrides) && $overrides[$key] !== null) {
+                $_ENV[$key] = $overrides[$key];
+                $_SERVER[$key] = $overrides[$key];
+                putenv("{$key}={$overrides[$key]}");
+            } else {
+                unset($_ENV[$key], $_SERVER[$key]);
+                putenv($key);
+            }
+        }
+
+        return require config_path('fortify.php');
+    };
+
+    try {
+        $localDefault = $loadConfig([
+            'APP_URL' => 'http://localhost',
+            'APP_KEY' => 'base64:app-key',
+            'PASSKEYS_RELYING_PARTY_ID' => null,
+            'PASSKEYS_ALLOWED_ORIGINS' => null,
+            'PASSKEYS_USER_HANDLE_SECRET' => null,
+        ]);
+        expect($localDefault['passkeys']['relying_party_id'])->toBe('localhost')
+            ->and($localDefault['passkeys']['allowed_origins'])->toBe(['http://localhost'])
+            ->and($localDefault['passkeys']['user_handle_secret'])->toBe('base64:app-key');
+
+        $explicitEnv = $loadConfig([
+            'APP_URL' => 'http://localhost',
+            'APP_KEY' => 'base64:app-key',
+            'PASSKEYS_RELYING_PARTY_ID' => ' localhost ',
+            'PASSKEYS_ALLOWED_ORIGINS' => ' http://localhost , http://localhost:8000 , http://localhost , ',
+            'PASSKEYS_USER_HANDLE_SECRET' => 'custom-secret',
+        ]);
+        expect($explicitEnv['passkeys']['relying_party_id'])->toBe('localhost')
+            ->and($explicitEnv['passkeys']['allowed_origins'])->toBe(['http://localhost', 'http://localhost:8000'])
+            ->and($explicitEnv['passkeys']['user_handle_secret'])->toBe('custom-secret');
+
+        $blankOverrides = $loadConfig([
+            'APP_URL' => 'https://bumdes.example.com',
+            'APP_KEY' => 'base64:prod-key',
+            'PASSKEYS_RELYING_PARTY_ID' => '   ',
+            'PASSKEYS_ALLOWED_ORIGINS' => ' , ',
+            'PASSKEYS_USER_HANDLE_SECRET' => '',
+        ]);
+        expect($blankOverrides['passkeys']['relying_party_id'])->toBe('bumdes.example.com')
+            ->and($blankOverrides['passkeys']['allowed_origins'])->toBe(['https://bumdes.example.com'])
+            ->and($blankOverrides['passkeys']['user_handle_secret'])->toBe('base64:prod-key');
+    } finally {
+        foreach ($original as $key => $state) {
+            if ($state['has_env']) {
+                $_ENV[$key] = $state['env'];
+            } else {
+                unset($_ENV[$key]);
+            }
+
+            if ($state['has_server']) {
+                $_SERVER[$key] = $state['server'];
+            } else {
+                unset($_SERVER[$key]);
+            }
+
+            if ($state['getenv'] !== false) {
+                putenv("{$key}={$state['getenv']}");
+            } else {
+                putenv($key);
+            }
+        }
+    }
 });

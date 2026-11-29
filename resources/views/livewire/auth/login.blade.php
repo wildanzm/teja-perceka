@@ -90,12 +90,12 @@
                 error: '',
                 supported: true,
                 init() {
-                    this.checkSupport();
                     if (!window.Passkeys) {
+                        this.supported = false;
                         window.addEventListener('passkeys:ready', () => this.checkSupport(), { once: true });
                         return;
                     }
-                    this.startAutofill();
+                    this.checkSupport();
                 },
                 checkSupport() {
                     this.supported = window.Passkeys ? window.Passkeys.isSupported() : false;

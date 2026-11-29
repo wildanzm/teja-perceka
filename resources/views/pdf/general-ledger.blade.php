@@ -73,7 +73,7 @@
             @endforelse
             @if(count($transactions) > 0)
                 <tr class="row-subtotal">
-                    <td colspan="3" class="text-right">MUTASI BULAN INI</td>
+                    <td colspan="3" class="text-right">{{ $movementLabel ?? 'MUTASI BULAN INI' }}</td>
                     <td class="text-right nowrap">{{ number_format($totalDebit, 0, ',', '.') }}</td>
                     <td class="text-right nowrap">{{ number_format($totalCredit, 0, ',', '.') }}</td>
                     <td class="text-right nowrap">{{ number_format($runningBalance, 0, ',', '.') }}</td>

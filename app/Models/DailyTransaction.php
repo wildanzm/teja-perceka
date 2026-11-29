@@ -13,9 +13,10 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $business_unit_id
  * @property int $user_id
- * @property Carbon $transactionDate
+ * @property Carbon $transaction_date
  * @property Carbon|null $end_date
  * @property float $total_income
+ * @property float $total_expense
  * @property string|null $notes
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

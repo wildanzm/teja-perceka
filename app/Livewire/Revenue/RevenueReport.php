@@ -5,6 +5,7 @@ namespace App\Livewire\Revenue;
 use App\Models\BusinessUnit;
 use App\Models\DailyTransaction;
 use App\Models\TransactionItem;
+use App\Support\SafeDates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -44,22 +45,56 @@ class RevenueReport extends Component
     {
         $user = Auth::user();
 
-        // Unit head: lock to assigned unit
+        // Unit head: lock to assigned unit (fail closed when unassigned)
         if ($user->hasRole('kepala_unit')) {
+            abort_unless($user->business_unit_id, 403, 'Akses ditolak.');
             $this->unit_id = $user->business_unit_id;
         }
 
         // Default all modes to current period
         $now = Carbon::now();
         $this->transactionDate = $now->format('Y-m-d');
-        $this->week = $now->startOfWeek()->format('Y-m-d');
+        $this->week = $now->copy()->startOfWeek()->format('Y-m-d');
         $this->month = $now->format('Y-m');
-        $this->semesterYear = $now->format('Y');
-        $this->semester = $now->month <= 6 ? '1' : '2';
-        $this->year = $now->format('Y');
+        $this->semesterYear = (string) SafeDates::year($now->format('Y'));
+        $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
+        $this->year = (string) SafeDates::year($now->format('Y'));
     }
 
-    // ─── Helpers ─────────────────────────────────────────────────────────
+    /**
+     * Clamp each period filter on the way in so a crafted payload can never
+     * report on a day/week/month/semester/year that has not happened yet.
+     */
+    public function updatedTransactionDate(): void
+    {
+        $this->transactionDate = SafeDates::day($this->transactionDate)->format('Y-m-d');
+    }
+
+    public function updatedWeek(): void
+    {
+        $this->week = SafeDates::week($this->week)->format('Y-m-d');
+    }
+
+    public function updatedMonth(): void
+    {
+        $this->month = SafeDates::month($this->month)->format('Y-m');
+    }
+
+    public function updatedSemesterYear(): void
+    {
+        $this->semesterYear = (string) SafeDates::year($this->semesterYear);
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
+    }
+
+    public function updatedSemester(): void
+    {
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
+    }
+
+    public function updatedYear(): void
+    {
+        $this->year = (string) SafeDates::year($this->year);
+    }
 
     /**
      * Check if currently selected unit is TPS (weekly input frequency).
@@ -83,44 +118,28 @@ class RevenueReport extends Component
                 if ($isWeekly) {
                     return null;
                 }
-                $date = Carbon::parse($this->transactionDate ?: Carbon::today()->format('Y-m-d'));
+                $date = SafeDates::day($this->transactionDate);
 
-                return [$date->startOfDay(), $date->copy()->endOfDay()];
+                return [$date->copy()->startOfDay(), $date->copy()->endOfDay()];
 
             case 'weekly':
                 // For TPS: match exact single record with transaction_date = startOfWeek (ISO)
                 // For daily units: WHERE transaction_date BETWEEN startOfWeek AND endOfWeek
-                $weekStart = Carbon::parse($this->week ?: Carbon::now()->startOfWeek()->format('Y-m-d'));
-                $weekEnd = $weekStart->copy()->endOfWeek();
+                $weekStart = SafeDates::week($this->week);
+                $weekEnd = $weekStart->copy()->endOfWeek()->min(Carbon::today()->endOfDay());
 
                 return [$weekStart, $weekEnd];
 
             case 'monthly':
-                $date = Carbon::parse(($this->month ?: Carbon::now()->format('Y-m')).'-01');
+                $date = SafeDates::month($this->month);
 
-                return [$date->startOfMonth(), $date->copy()->endOfMonth()];
+                return [$date->copy()->startOfMonth(), $date->copy()->endOfMonth()->min(Carbon::today()->endOfDay())];
 
             case 'semester':
-                $year = (int) ($this->semesterYear ?: Carbon::now()->format('Y'));
-                if ($this->semester === '1') {
-                    return [
-                        Carbon::create($year, 1, 1)->startOfDay(),
-                        Carbon::create($year, 6, 30)->endOfDay(),
-                    ];
-                } else {
-                    return [
-                        Carbon::create($year, 7, 1)->startOfDay(),
-                        Carbon::create($year, 12, 31)->endOfDay(),
-                    ];
-                }
+                return SafeDates::semesterRange($this->semester, $this->semesterYear);
 
             case 'yearly':
-                $year = (int) ($this->year ?: Carbon::now()->format('Y'));
-
-                return [
-                    Carbon::create($year, 1, 1)->startOfDay(),
-                    Carbon::create($year, 12, 31)->endOfDay(),
-                ];
+                return SafeDates::yearRange($this->year);
 
             default:
                 return null;
@@ -160,8 +179,6 @@ class RevenueReport extends Component
 
         return $q;
     }
-
-    // ─── Computed ────────────────────────────────────────────────────────
 
     #[Computed]
     public function units(): Collection
@@ -214,28 +231,28 @@ class RevenueReport extends Component
 
         switch ($this->mode) {
             case 'daily':
-                $date = Carbon::parse($this->transactionDate ?: Carbon::today()->format('Y-m-d'));
+                $date = SafeDates::day($this->transactionDate);
 
                 return $date->translatedFormat('d F Y');
 
             case 'weekly':
-                $weekStart = Carbon::parse($this->week ?: Carbon::now()->startOfWeek()->format('Y-m-d'));
-                $weekEnd = $weekStart->copy()->endOfWeek();
+                $weekStart = SafeDates::week($this->week);
+                $weekEnd = $weekStart->copy()->endOfWeek()->min(Carbon::today()->endOfDay());
 
                 return $weekStart->translatedFormat('d F Y').' – '.$weekEnd->translatedFormat('d F Y');
 
             case 'monthly':
-                $date = Carbon::parse(($this->month ?: Carbon::now()->format('Y-m')).'-01');
+                $date = SafeDates::month($this->month);
 
                 return $date->translatedFormat('F Y');
 
             case 'semester':
-                $year = $this->semesterYear ?: Carbon::now()->format('Y');
+                $year = SafeDates::year($this->semesterYear);
 
-                return 'Semester '.$this->semester.' Tahun '.$year;
+                return 'Semester '.SafeDates::semester($this->semester, $this->semesterYear).' Tahun '.$year;
 
             case 'yearly':
-                return 'Tahun '.($this->year ?: Carbon::now()->format('Y'));
+                return 'Tahun '.SafeDates::year($this->year);
 
             default:
                 return '-';
@@ -275,7 +292,7 @@ class RevenueReport extends Component
             ];
         }
 
-        // Aggregate details per category — single query
+        // Aggregate details per category  -  single query
         $aggregatedRows = TransactionItem::whereIn('daily_transaction_id', $transactionIds)
             ->select(
                 'transaction_category_id',
@@ -322,6 +339,14 @@ class RevenueReport extends Component
         }
     }
 
+    public function updatingUnitId($value): void
+    {
+        $user = Auth::user();
+        if ($user && $user->hasRole('kepala_unit') && (! $user->business_unit_id || (int) $value !== (int) $user->business_unit_id)) {
+            abort(403, 'Unauthorized');
+        }
+    }
+
     public function updatedUnitId(): void
     {
         // When switching to TPS while still in daily mode → move to weekly automatically
@@ -333,6 +358,14 @@ class RevenueReport extends Component
 
     public function render()
     {
+        $user = Auth::user();
+        if ($user && $user->hasRole('kepala_unit')) {
+            abort_unless($user->business_unit_id, 403, 'Akses ditolak.');
+            if ($this->unit_id !== $user->business_unit_id) {
+                $this->unit_id = $user->business_unit_id;
+            }
+        }
+
         return view('livewire.revenue.revenue');
     }
 }

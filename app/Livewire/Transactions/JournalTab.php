@@ -7,6 +7,7 @@ use App\Models\DailyTransaction;
 use App\Models\JournalEntry;
 use App\Support\BumdesCashBalance;
 use App\Support\PdfExport;
+use App\Support\SafeDates;
 use App\Support\VoucherNumber;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -72,7 +73,7 @@ class JournalTab extends Component
     public function mount(): void
     {
         // Filter change remounts this tab via wire:key, but the page number
-        // lingers in the query string (?page=3) — always start from page 1.
+        // lingers in the query string (?page=3)  -  always start from page 1.
         $this->resetPage();
     }
 
@@ -169,7 +170,6 @@ class JournalTab extends Component
         })->values();
     }
 
-    // ── Delete state ──────────────────────────────────────────────────────────
     public ?int $deleteId = null;
 
     public bool $showDeleteModal = false;
@@ -179,38 +179,25 @@ class JournalTab extends Component
     {
         switch ($this->mode) {
             case 'daily':
-                $date = Carbon::parse($this->transactionDate ?: Carbon::today()->format('Y-m-d'));
+                $date = SafeDates::day($this->transactionDate);
 
                 return [$date->copy()->startOfDay(), $date->copy()->endOfDay()];
 
             case 'weekly':
-                $start = Carbon::parse($this->week ?: Carbon::now()->startOfWeek()->format('Y-m-d'));
+                $start = SafeDates::week($this->week);
 
-                return [$start->copy()->startOfWeek(), $start->copy()->endOfWeek()];
+                return [$start, $start->copy()->endOfWeek()->min(Carbon::today()->endOfDay())];
 
             case 'monthly':
-                $date = Carbon::parse(($this->month ?: Carbon::now()->format('Y-m')).'-01');
+                $date = SafeDates::month($this->month);
 
-                return [$date->copy()->startOfMonth(), $date->copy()->endOfMonth()];
+                return [$date->copy()->startOfMonth(), $date->copy()->endOfMonth()->min(Carbon::today()->endOfDay())];
 
             case 'semester':
-                $year = (int) ($this->semesterYear ?: Carbon::now()->format('Y'));
-                if ($this->semester === '1') {
-                    return [
-                        Carbon::create($year, 1, 1)->startOfDay(),
-                        Carbon::create($year, 6, 30)->endOfDay(),
-                    ];
-                } else {
-                    return [
-                        Carbon::create($year, 7, 1)->startOfDay(),
-                        Carbon::create($year, 12, 31)->endOfDay(),
-                    ];
-                }
+                return SafeDates::semesterRange($this->semester, $this->semesterYear);
 
             case 'yearly':
-                $year = (int) ($this->year ?: Carbon::now()->format('Y'));
-
-                return [Carbon::create($year, 1, 1)->startOfDay(), Carbon::create($year, 12, 31)->endOfDay()];
+                return SafeDates::yearRange($this->year);
         }
 
         $today = Carbon::today();
@@ -229,7 +216,7 @@ class JournalTab extends Component
                 ? $start->format('d').' - '.$end->translatedFormat('d F Y')
                 : $start->translatedFormat('d M').' - '.$end->translatedFormat('d M Y'),
             'monthly' => $start->translatedFormat('F Y'),
-            'semester' => 'Semester '.$this->semester.' Tahun '.($this->semesterYear ?: Carbon::now()->format('Y')),
+            'semester' => 'Semester '.SafeDates::semester($this->semester, $this->semesterYear).' Tahun '.SafeDates::year($this->semesterYear),
             'yearly' => $start->format('Y'),
             default => '-',
         };
@@ -562,7 +549,8 @@ class JournalTab extends Component
     #[Computed]
     public function canExportPdf(): bool
     {
-        return in_array($this->mode, ['monthly', 'semester', 'yearly']);
+        return Auth::user()->hasAnyRole(['kepala_unit', 'sekretaris', 'bendahara', 'direktur_bumdes'])
+            && in_array($this->mode, ['monthly', 'semester', 'yearly'], true);
     }
 
     /**
@@ -588,8 +576,6 @@ class JournalTab extends Component
 
         return true;
     }
-
-    // ── Delete ────────────────────────────────────────────────────────────────
 
     public function confirmDelete(int $id): void
     {

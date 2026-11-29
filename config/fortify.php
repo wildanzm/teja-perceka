@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Str;
 use Laravel\Fortify\Features;
 
 return [
@@ -143,9 +144,16 @@ return [
     */
 
     'passkeys' => [
-        'relying_party_id' => parse_url(config('app.url'), PHP_URL_HOST),
-        'allowed_origins' => [config('app.url')],
-        'user_handle_secret' => env('PASSKEYS_USER_HANDLE_SECRET', config('app.key')),
+        'relying_party_id' => trim((string) env('PASSKEYS_RELYING_PARTY_ID', ''))
+            ?: (parse_url((string) (env('APP_URL') ?: 'http://localhost'), PHP_URL_HOST) ?: 'localhost'),
+        'allowed_origins' => Str::of((string) env('PASSKEYS_ALLOWED_ORIGINS', ''))
+            ->explode(',')
+            ->map(static fn (string $origin): string => trim($origin))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all() ?: [(string) (env('APP_URL') ?: 'http://localhost')],
+        'user_handle_secret' => env('PASSKEYS_USER_HANDLE_SECRET') ?: env('APP_KEY'),
         'timeout' => 60000,
     ],
 

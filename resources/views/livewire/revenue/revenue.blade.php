@@ -9,7 +9,7 @@
             <div class="flex flex-col gap-1.5">
                 <label class="text-sm font-medium text-zinc-700">Unit Usaha</label>
                 <select wire:model.live.debounce.250ms="unit_id"
-                    class="w-full sm:max-w-xs rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
+                    class="w-full sm:max-w-xs rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
                     <option value="">Semua Unit</option>
                     @foreach($this->units as $u)
                         <option value="{{ $u->id }}">{{ $u->name }}</option>
@@ -23,7 +23,7 @@
             <div class="flex flex-col gap-1.5 w-full md:w-auto">
                 <label class="text-sm font-medium text-zinc-700">Periode</label>
                 <select wire:model.live.debounce.250ms="mode"
-                    class="w-full sm:min-w-40 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
+                    class="w-full sm:min-w-40 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
                     @if(!$this->isDailyDisabled)
                         <option value="daily">Harian</option>
                     @endif
@@ -39,23 +39,16 @@
                 <label class="text-sm font-medium text-zinc-700">Pilih {{ ucfirst($mode) }}</label>
                 
                 @if($mode === 'daily')
-                    <div wire:ignore x-data="{ val: $wire.entangle('transactionDate').live }">
-    <input type="text" x-model="val"
-        x-init="window.flatpickr($el, {
-            locale: window.flatpickrIndonesian,
-            dateFormat: 'Y-m-d',
-            defaultDate: val,
-            altInput: true,
-            altFormat: 'd F Y',
-            disableMobile: true
-        })"
-        class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer" />
-</div>
-                
+                    <x-date-field
+                        id="rev-date"
+                        property="transactionDate"
+                        label-class="hidden"
+                        max-today
+                        live />
                 @elseif($mode === 'weekly')
                     @php $isWeekly = $this->selectedUnit && $this->selectedUnit->input_frequency === 'weekly'; @endphp
                     @if($isWeekly)
-                        <select wire:model.live.debounce.250ms="week" class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
+                        <select wire:model.live.debounce.250ms="week" class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
                             @forelse($this->availableWeeks as $week)
                                 <option value="{{ $week->transaction_date->format('Y-m-d') }}">{{ $week->transaction_date->translatedFormat('d M') }} - {{ $week->end_date->translatedFormat('d M Y') }}</option>
                             @empty
@@ -63,54 +56,47 @@
                             @endforelse
                         </select>
                     @else
-                        <div wire:ignore x-data="{ val: $wire.entangle('week').live }">
-    <input type="text" x-model="val"
-        x-init="window.flatpickr($el, {
-            locale: window.flatpickrIndonesian,
-            dateFormat: 'Y-m-d',
-            defaultDate: val,
-            altInput: true,
-            altFormat: 'd F Y',
-            disableMobile: true
-        })"
-        title="Pilih tanggal dalam minggu yang dituju" class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer" />
-</div>
+                        <x-date-field
+                            id="rev-week"
+                            property="week"
+                            label-class="hidden"
+                            max-today
+                            live />
                     @endif
-                
+
                 @elseif($mode === 'monthly')
-                    <div wire:ignore x-data="{ val: $wire.entangle('month').live }">
-    <input type="text" x-model="val"
-        x-init="window.flatpickr($el, {
-            locale: window.flatpickrIndonesian,
-            plugins: [
-                new window.flatpickrMonthSelect({
-                    shorthand: false,
-                    dateFormat: 'Y-m',
-                    altFormat: 'F Y',
-                    theme: 'light'
-                })
-            ],
-            defaultDate: val,
-            altInput: true,
-            disableMobile: true
-        })"
-        class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer" />
-</div>
-                
+                    <x-date-field
+                        id="rev-month"
+                        property="month"
+                        mode="month"
+                        label-class="hidden"
+                        max-today
+                        live />
+
                 @elseif($mode === 'semester')
-                    <div class="flex gap-2">
-                        <select wire:model.live.debounce.250ms="semester"
-                            class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
-                            <option value="1">Sem 1 (Jan-Jun)</option>
-                            <option value="2">Sem 2 (Jul-Des)</option>
+                    <div class="flex items-center gap-2">
+                        <select wire:model.live.debounce.250ms="semester" aria-label="Semester"
+                            class="w-full min-w-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                            <option value="1">Semester 1 (Jan - Jun)</option>
+                            @if (\App\Support\SafeDates::canOpenSemester2())
+                                <option value="2">Semester 2 (Jul - Des)</option>
+                            @endif
                         </select>
-                        <input type="number" wire:model.live.debounce.500ms="semesterYear" min="2020" max="2099" placeholder="{{ date('Y') }}"
-                            class="w-24 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
+                        <select id="revenue-semester-year" wire:model.live.debounce.500ms="semesterYear" aria-label="Tahun semester"
+                            class="w-24 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                            @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
+                                <option value="{{ $year }}">{{ $year }}</option>
+                            @endfor
+                        </select>
                     </div>
 
                 @elseif($mode === 'yearly')
-                    <input type="number" wire:model.live.debounce.500ms="year" min="2020" placeholder="{{ date('Y') }}"
-                        class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
+                    <select wire:model.live.debounce.500ms="year"
+                        class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
+                        @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
+                            <option value="{{ $year }}">{{ $year }}</option>
+                        @endfor
+                    </select>
                 @endif
             </div>
         </div>

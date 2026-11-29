@@ -17,6 +17,10 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
+/**
+ * @property-read string $movementLabel
+ * @property-read string $periodLabel
+ */
 #[Layout('layouts.app')]
 #[Title('Laporan Buku Besar')]
 class GeneralLedger extends Component
@@ -24,8 +28,17 @@ class GeneralLedger extends Component
     /** null = consolidate all units */
     public mixed $unit_id = null;
 
-    /** Format Y-m */
+    /** Format Y-m (monthly), Y (yearly), or the semester year (semester) */
     public string $period = '';
+
+    /** 'monthly' | 'semester' | 'yearly' */
+    public string $mode = 'monthly';
+
+    /** '1' | '2', read only when mode is 'semester' */
+    public string $semester = '1';
+
+    /** Format Y, read only when mode is 'semester' */
+    public string $semesterYear = '';
 
     public ?int $account_id = null;
 
@@ -41,6 +54,8 @@ class GeneralLedger extends Component
         }
 
         $this->period = Carbon::now()->format('Y-m');
+        $this->semesterYear = (string) SafeDates::year($this->semesterYear ?: Carbon::now()->format('Y'));
+        $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
 
         $firstAccount = Account::where('type', '!=', 'header')->orderBy('code')->first();
         if ($firstAccount) {
@@ -63,14 +78,87 @@ class GeneralLedger extends Component
         return ! Auth::user()?->hasRole('kepala_unit') && ($this->unit_id === 'bumdes' || empty($this->unit_id));
     }
 
+    /**
+     * Resolve the selected period to a start/end date pair.
+     *
+     * Every branch is clamped through SafeDates, so a crafted payload can never
+     * describe a month, semester, or year that has not happened yet.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
     private function periodRange(): array
     {
-        $date = SafeDates::month($this->period);
+        return match ($this->mode) {
+            'yearly' => SafeDates::yearRange($this->period),
+            'semester' => SafeDates::semesterRange($this->semester, $this->semesterYear),
+            default => SafeDates::monthRange($this->period),
+        };
+    }
 
-        return [
-            $date->copy()->startOfMonth(),
-            $date->copy()->endOfMonth(),
-        ];
+    /**
+     * Human label for the active period, used in the PDF header and filename.
+     */
+    #[Computed]
+    public function periodLabel(): string
+    {
+        return match ($this->mode) {
+            'yearly' => 'Tahun '.SafeDates::year($this->period),
+            'semester' => 'Semester '.SafeDates::semester($this->semester, $this->semesterYear)
+                .' '.SafeDates::year($this->semesterYear),
+            default => SafeDates::month($this->period)->translatedFormat('F Y'),
+        };
+    }
+
+    /**
+     * Subtotal row label in the ledger table, so the sum names its own window.
+     */
+    #[Computed]
+    public function movementLabel(): string
+    {
+        return match ($this->mode) {
+            'yearly' => 'MUTASI TAHUN INI',
+            'semester' => 'MUTASI SEMESTER INI',
+            default => 'MUTASI BULAN INI',
+        };
+    }
+
+    public function updatedMode(): void
+    {
+        $now = Carbon::now();
+
+        if ($this->mode === 'yearly') {
+            $this->period = (string) SafeDates::year($now->format('Y'));
+        } elseif ($this->mode === 'semester') {
+            $this->semesterYear = (string) SafeDates::year($now->format('Y'));
+            $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
+        } else {
+            $this->period = $now->format('Y-m');
+        }
+    }
+
+    /**
+     * Clamp the client-writable period once Livewire has assigned it: a crafted
+     * payload must never describe a month/semester/year that has not happened yet.
+     *
+     * Livewire gives the "updating" hook no way to replace the incoming value, so
+     * the clamp runs after assignment and writes the corrected value back.
+     */
+    public function updatedPeriod(): void
+    {
+        $this->period = $this->mode === 'yearly'
+            ? (string) SafeDates::year($this->period)
+            : SafeDates::month($this->period)->format('Y-m');
+    }
+
+    public function updatedSemesterYear(): void
+    {
+        $this->semesterYear = (string) SafeDates::year($this->semesterYear);
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
+    }
+
+    public function updatedSemester(): void
+    {
+        $this->semester = SafeDates::semester($this->semester, $this->semesterYear);
     }
 
     #[Computed]
@@ -190,7 +278,7 @@ class GeneralLedger extends Component
                 // revenue (4-2000) accounts.
                 if ($this->isBumdesScope() && in_array($selectedAccount->code, ['1-1100', '1-1200', '3-2000', '4-2000'])) {
                     $isCash = in_array($selectedAccount->code, ['1-1100', '1-1200']);
-                    $virtualEntries = BumdesCashBalance::getBumdesVirtualEntries($startDate, $endDate);
+                    $virtualEntries = BumdesCashBalance::getBumdesVirtualEntries($startDate, $endDate, $this->mode);
                     $relevantVirtuals = $virtualEntries->filter(fn ($entry) => $entry->account_id === $selectedAccount->id);
 
                     if ($relevantVirtuals->isNotEmpty()) {
@@ -240,7 +328,8 @@ class GeneralLedger extends Component
         [$start, $end] = $this->periodRange();
         $printDate = strtoupper($end->translatedFormat('d F Y'));
         $signatureDate = PdfExport::signatureDate($end);
-        $periodLabel = SafeDates::month($this->period)->translatedFormat('F Y');
+        $periodLabel = $this->periodLabel;
+        $movementLabel = $this->movementLabel;
 
         $signatory = Auth::user()->name;
         $position = match (true) {
@@ -253,7 +342,7 @@ class GeneralLedger extends Component
 
         set_time_limit(120);
 
-        $pdf = Pdf::loadView('pdf.general-ledger', array_merge($data, compact('periodLabel', 'entityName', 'printDate', 'signatureDate', 'signatory', 'position'), ['showSignature' => $this->showSignature]))
+        $pdf = Pdf::loadView('pdf.general-ledger', array_merge($data, compact('periodLabel', 'movementLabel', 'entityName', 'printDate', 'signatureDate', 'signatory', 'position'), ['showSignature' => $this->showSignature]))
             ->setPaper('a4', 'portrait');
 
         $unitLabel = $unit ? $unit->name : ($this->isBumdesScope() ? 'BUMDes' : 'Semua Unit');
