@@ -682,7 +682,7 @@
             </header>
 
             <!-- Page content slot -->
-            <main class="flex-1 px-0 py-3 sm:p-6">
+            <main class="flex-1 px-4 pt-2 pb-3 sm:px-6 sm:pt-4 sm:pb-6 lg:p-14">
                 {{ $slot }}
 
                 {{-- Ruang agar konten terakhir tidak tertutup bottom nav --}}
