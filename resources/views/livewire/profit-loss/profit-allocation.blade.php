@@ -62,14 +62,14 @@
 
             {{-- Allocation / Automatic Actions --}}
             @if($this->canEdit)
-                <div class="flex items-center gap-2.5 shrink-0">
+                <div class="flex w-full flex-col gap-2.5 sm:w-auto sm:shrink-0 sm:flex-row sm:items-center">
                     @if($this->currentClosing)
-                        <div class="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-2.5 rounded-xl text-xs font-semibold">
+                        <div class="inline-flex w-full items-center justify-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-2.5 rounded-xl text-xs font-semibold sm:w-auto">
                             <span class="inline-block size-2 rounded-full bg-emerald-500"></span>
                             <span>Alokasi Sudah Ditetapkan</span>
                         </div>
                         <button type="button" wire:click="$set('showRollbackConfirmModal', true)"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition-colors shadow-sm">
+                            class="inline-flex w-full items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition-colors shadow-sm sm:w-auto">
                             <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                             </svg>
@@ -77,7 +77,7 @@
                         </button>
                     @else
                         <button type="button" wire:click="$set('showClosingConfirmModal', true)"
-                            class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition-all shadow-sm active:scale-95">
+                            class="inline-flex w-full items-center justify-center px-4 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition-all shadow-sm active:scale-95 sm:w-auto">
                             Tetapkan Alokasi Laba
                         </button>
                     @endif
@@ -180,7 +180,7 @@
                 <button type="button" wire:click="openCreate"
                     @disabled($this->isLocked)
                     title="{{ $this->isLocked ? 'Batalkan alokasi untuk mengubah pos' : 'Tambah Pos Alokasi' }}"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-50 border border-brand-200 text-brand-700 rounded-xl text-xs font-semibold hover:bg-brand-100 transition-colors shadow-sm self-start sm:self-auto disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-50">
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-50 border border-brand-200 text-brand-700 rounded-xl text-xs font-semibold hover:bg-brand-100 transition-colors shadow-sm self-end sm:self-auto disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-50">
                     <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                     </svg>
