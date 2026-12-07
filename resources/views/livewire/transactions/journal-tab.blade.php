@@ -252,8 +252,8 @@
     <div style="height: 350px; flex-shrink: 0;" class="w-full block sm:hidden"></div>
 
     {{-- Footer: grand total + print PDF --}}
-    <div class="fixed bottom-0 left-0 right-0 z-20 sm:relative sm:bottom-auto sm:left-auto sm:right-auto sm:z-auto sm:mt-2">
-        <div class="bg-white sm:rounded-2xl p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-[0_-8px_32px_-8px_rgba(0,0,0,0.1)] sm:shadow-md border-t sm:border border-brand-100 flex flex-col gap-4">
+    <div class="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-0 right-0 z-20 sm:relative sm:bottom-auto sm:left-auto sm:right-auto sm:z-auto sm:mt-2">
+        <div class="bg-white sm:rounded-2xl p-5 sm:p-6 pb-5 sm:pb-6 shadow-[0_-8px_32px_-8px_rgba(0,0,0,0.1)] sm:shadow-md border-t sm:border border-brand-100 flex flex-col gap-4">
             
             <div class="flex flex-col gap-2 px-1 sm:px-2 mb-1">
                 <div class="border-b border-brand-100 pb-2 mb-1 flex justify-between items-center">

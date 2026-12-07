@@ -20,10 +20,10 @@
     </div>
 
     <!-- Layout wrapper -->
-    <div class="flex min-h-screen" x-data="{ sidebarOpen: false }">
+    <div class="flex min-h-screen">
 
-        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-            class="fixed left-0 top-14 bottom-0 z-30 w-64 bg-white border-r border-zinc-200 shadow-sm flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:bottom-auto lg:h-screen lg:z-auto">
+        <aside
+            class="hidden lg:flex lg:sticky lg:top-0 lg:h-screen w-64 shrink-0 flex-col border-r border-zinc-200 bg-white shadow-sm">
             <!-- Sidebar header -->
             <div class="relative hidden border-b border-zinc-100 px-4 py-3 shrink-0 lg:block">
                 <a href="{{ route('dashboard') }}" wire:navigate class="flex justify-center">
@@ -622,44 +622,82 @@
             </div>
         </aside>
 
-        <!-- Mobile overlay -->
-        <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed left-0 right-0 top-14 bottom-0 z-20 bg-black/30 lg:hidden"
-            x-transition.opacity></div>
-
         <!-- Main content -->
         <div class="flex-1 flex flex-col min-w-0 overflow-x-clip">
             <!-- Mobile topbar -->
             <header
-                class="lg:hidden sticky top-0 z-40 flex items-center justify-between h-14 px-4 bg-white border-b border-zinc-200 shrink-0">
-                <button @click="sidebarOpen = !sidebarOpen" :aria-expanded="sidebarOpen" aria-label="Buka atau tutup menu navigasi"
-                    class="flex size-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-[6px] rounded-lg transition-colors hover:bg-zinc-100 active:bg-zinc-200">
-                    <span aria-hidden="true" class="block h-[2px] w-[18px] shrink-0 origin-center rounded-full bg-zinc-700 transition-all duration-300 ease-in-out"
-                        :class="sidebarOpen ? 'translate-y-[8px] rotate-45' : 'translate-y-0 rotate-0'"></span>
-                    <span aria-hidden="true" class="block h-[2px] w-[18px] shrink-0 rounded-full bg-zinc-700 transition-all duration-300 ease-in-out"
-                        :class="sidebarOpen ? 'scale-x-0 opacity-0' : 'scale-x-100 opacity-100'"></span>
-                    <span aria-hidden="true" class="block h-[2px] w-[18px] shrink-0 origin-center rounded-full bg-zinc-700 transition-all duration-300 ease-in-out"
-                        :class="sidebarOpen ? '-translate-y-[8px] -rotate-45' : 'translate-y-0 rotate-0'"></span>
-                </button>
-                <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center">
+                class="lg:hidden sticky top-0 z-40 grid h-14 grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 border-b border-zinc-200 bg-white px-4 shrink-0">
+                <div aria-hidden="true"></div>
+
+                <a href="{{ route('dashboard') }}" wire:navigate class="flex justify-center">
                     <img src="{{ asset('assets/images/logo-sidebar-bumdes-teja-perceka.png') }}" alt="Logo BUMDes Teja Perceka"
-                        class="block h-12 w-auto max-w-[220px] object-contain">
+                        class="block h-12 w-auto max-w-full object-contain">
                 </a>
-                <!-- Placeholder to keep the logo centered in justify-between -->
-                <div class="w-8"></div>
+
+                <div class="relative justify-self-end" x-data="{ accountOpen: false }" @click.outside="accountOpen = false"
+                    @keydown.escape.window="accountOpen = false">
+                    <button type="button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen"
+                        aria-haspopup="menu" aria-label="Menu akun"
+                        class="flex size-10 items-center justify-center rounded-full bg-brand-600 text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                            stroke="currentColor" class="size-6" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                        </svg>
+                    </button>
+
+                    <div x-show="accountOpen" x-cloak x-transition role="menu"
+                        class="absolute right-0 top-12 w-60 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-lg">
+                        <div class="border-b border-zinc-100 px-4 py-3">
+                            <div class="truncate text-sm font-semibold text-zinc-800">{{ auth()->user()->name }}</div>
+                            <div class="truncate text-xs text-zinc-500">{{ auth()->user()->email }}</div>
+                        </div>
+
+                        <a href="{{ route('profile.edit') }}" wire:navigate role="menuitem"
+                            class="flex min-h-11 items-center gap-3 px-4 text-sm text-zinc-700 transition-colors hover:bg-zinc-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                                stroke="currentColor" class="size-4 text-zinc-400" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                            </svg>
+                            Pengaturan
+                        </a>
+
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" role="menuitem"
+                                class="flex min-h-11 w-full items-center gap-3 px-4 text-sm text-red-600 transition-colors hover:bg-red-50">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke-width="1.5" stroke="currentColor" class="size-4" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15m-3 0-3-3m0 0 3-3m-3 3H15" />
+                                </svg>
+                                Keluar
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </header>
 
             <!-- Page content slot -->
             <main class="flex-1 px-0 py-3 sm:p-6">
                 {{ $slot }}
+
+                {{-- Ruang agar konten terakhir tidak tertutup bottom nav --}}
+                <div class="h-[calc(5.5rem+env(safe-area-inset-bottom))] lg:hidden" aria-hidden="true"></div>
             </main>
         </div>
 
     </div><!-- End flex wrapper -->
 
+    <x-mobile-bottom-nav />
+
     @if (session()->has('impersonator_id'))
         {{-- Mobile: Fixed FAB --}}
         <div x-data="{ open: false }"
-        class="fixed bottom-6 right-6 z-[999999] lg:hidden">
+        class="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-[999999] lg:hidden">
 
             {{-- Circle button --}}
             <button @click="open = !open"
@@ -735,7 +773,8 @@
     @endif
 
     @persist('toast')
-        <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+        <div id="toast-container"
+            class="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-50 flex flex-col gap-2 lg:bottom-4"></div>
     @endpersist
 
     @fluxScripts

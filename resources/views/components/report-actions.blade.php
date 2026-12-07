@@ -3,10 +3,10 @@
 {{-- Unified report actions: full-width print button below the report. --}}
 <div>
     @if($sticky)
-        <div class="h-[104px] sm:hidden" aria-hidden="true"></div>
+        <div class="h-44 sm:hidden" aria-hidden="true"></div>
     @endif
-    <div class="{{ $sticky ? 'fixed bottom-0 left-0 right-0 z-20 sm:static' : '' }}">
-        <div class="flex flex-col gap-2 {{ $card && !$sticky ? 'bg-white rounded-2xl border border-brand-100 shadow-sm p-4 sm:p-5 ' : '' }}{{ $sticky ? 'bg-white border-t border-brand-100 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-8px_32px_-8px_rgba(0,0,0,0.1)] sm:rounded-2xl sm:border sm:shadow-sm sm:p-5 sm:pb-5' : '' }}">
+    <div class="{{ $sticky ? 'fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-0 right-0 z-20 sm:static' : '' }}">
+        <div class="flex flex-col gap-2 {{ $card && !$sticky ? 'bg-white rounded-2xl border border-brand-100 shadow-sm p-4 sm:p-5 ' : '' }}{{ $sticky ? 'bg-white border-t border-brand-100 px-4 pt-3 pb-3 shadow-[0_-8px_32px_-8px_rgba(0,0,0,0.1)] sm:rounded-2xl sm:border sm:shadow-sm sm:p-5 sm:pb-5' : '' }}">
             <a href="{{ $previewUrl }}" target="_blank" rel="noopener"
                 class="inline-flex items-center justify-center gap-2.5 w-full min-h-[56px] px-4 text-base bg-brand-600 text-white hover:bg-brand-700 font-semibold rounded-2xl transition-colors shadow-md">
                 <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
