@@ -64,7 +64,7 @@
             $rekapTransaksi,
         ]);
 
-    $pembukuan = $makeGroup('pembukuan', 'Pembukuan', 'chart', [
+    $pembukuan = $makeGroup('pembukuan', 'Pembukuan', 'book', [
         $jurnalUmum,
         $makeItem('Laba Rugi', 'reports.profit-loss', 'chart'),
         $user->hasRole('kepala_unit') ? null : $makeItem('Alokasi Laba', 'reports.profit-allocation', 'chart'),
@@ -72,7 +72,7 @@
         $makeItem('Neraca Saldo', 'reports.trial-balance', 'chart'),
     ]);
 
-    $pembukuanBaca = $makeGroup('pembukuan', 'Pembukuan', 'chart', [
+    $pembukuanBaca = $makeGroup('pembukuan', 'Pembukuan', 'book', [
         $rekapTransaksi,
         $jurnalUmum,
         $makeItem('Laba Rugi', 'reports.profit-loss', 'chart'),

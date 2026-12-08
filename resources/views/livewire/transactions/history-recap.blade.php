@@ -105,14 +105,10 @@
                     </select>
                 @endif
             </div>
-        </div>
 
-        @if ($view === 'journal')
-            {{-- Urutkan holds the longest value ("Tanggal · Terlama"): 127px of text plus
-                 28px padding and the native arrow need ~185px, so the column is
-                 allowed to grow past min-w-40 before the row wraps. --}}
-            <div class="flex flex-col gap-4 border-t border-zinc-100 pt-5 md:flex-row md:flex-wrap md:items-end md:gap-x-3 md:gap-y-4">
-                <div class="flex w-full min-w-0 flex-col gap-1.5 md:w-auto md:flex-1 md:min-w-48 md:max-w-56">
+            {{-- Journal-only controls stay in the same row as the period filters. --}}
+            @if ($view === 'journal')
+                <div class="flex w-full min-w-0 flex-col gap-1.5 md:w-auto md:flex-1 md:min-w-36">
                     <label class="text-sm font-medium text-zinc-700">Urutkan</label>
                     <select wire:model.live.debounce.250ms="sortOption"
                         class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
@@ -122,7 +118,7 @@
                         <option value="voucher_number-desc">Bukti · Z–A</option>
                     </select>
                 </div>
-                <div class="flex w-full min-w-0 flex-col gap-1.5 md:w-auto md:flex-1 md:min-w-28 md:max-w-48">
+                <div class="flex w-full min-w-0 flex-col gap-1.5 md:w-auto md:flex-1 md:min-w-28">
                     <label class="text-sm font-medium text-zinc-700">Tampilan</label>
                     <select wire:model.live.debounce.250ms="viewMode"
                         class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
@@ -130,8 +126,10 @@
                         <option value="detailed">Rinci</option>
                     </select>
                 </div>
-            </div>
+            @endif
+        </div>
 
+        @if ($view === 'journal')
             <div class="flex flex-col gap-1.5">
                 <label for="input-cari-jurnal" class="text-sm font-medium text-zinc-700">Cari Transaksi</label>
                 <div class="relative">
