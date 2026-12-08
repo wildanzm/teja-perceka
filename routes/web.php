@@ -153,6 +153,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->get('riwayat-rekap', HistoryRecap::class)
         ->name('history-recap');
 
+    Route::middleware(['role:kepala_unit|sekretaris|bendahara|direktur_bumdes|kepala_desa|pengawas'])
+        ->get('jurnal-umum', HistoryRecap::class)
+        ->name('journal.index');
+
     // Journal PDF preview (inline): opens in a new tab, printable via Ctrl+P without downloading.
     // Same 4 print roles as other reports; read-only roles must not export.
     Route::middleware(['role:kepala_unit|sekretaris|bendahara|direktur_bumdes'])

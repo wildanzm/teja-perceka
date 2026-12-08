@@ -15,6 +15,9 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class HistoryRecap extends Component
 {
+    /** Which page this component renders: the 'revenue' recap or the 'journal' ledger. */
+    public string $view = 'revenue';
+
     public $unit_id = null;
 
     #[Url(as: 'periode')]
@@ -81,6 +84,8 @@ class HistoryRecap extends Component
 
     public function mount(): void
     {
+        $this->view = request()->routeIs('journal.index') ? 'journal' : 'revenue';
+
         $user = Auth::user();
 
         if ($user->hasRole('kepala_unit')) {
@@ -178,6 +183,7 @@ class HistoryRecap extends Component
             $this->unit_id = $user->business_unit_id;
         }
 
-        return view('livewire.transactions.history-recap')->title('Rekap & Jurnal');
+        return view('livewire.transactions.history-recap')
+            ->title($this->view === 'journal' ? 'Jurnal Umum' : 'Rekap Pendapatan');
     }
 }

@@ -48,23 +48,35 @@
 
     $beranda = $makeItem('Beranda', $dashboardRoute, 'home');
     $aset = $makeItem('Aset', 'assets.manage', 'archive');
-    $rekapJurnal = $makeItem('Rekap & Jurnal', 'history-recap', 'book');
+    $rekapPendapatan = $makeItem('Rekap Pendapatan', 'history-recap', 'history');
+    $jurnalUmum = $makeItem('Jurnal Umum', 'journal.index', 'book');
 
     $transaksi = $makeGroup('transaksi', 'Transaksi', 'pencil', $user->hasRole('kepala_unit')
         ? [
             $makeItem('Catat Pendapatan', 'unit.record-transaction', 'pencil'),
             $makeItem('Kelola Pendapatan', 'unit.manage-prices', 'cash'),
             $makeItem('Catat Pengeluaran', 'unit.record-expense', 'minus'),
+            $rekapPendapatan,
         ]
         : [
             $makeItem('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
             $makeItem('Catat Pengeluaran', 'expenses.record', 'minus'),
+            $rekapPendapatan,
         ]);
 
     $pembukuan = $makeGroup('pembukuan', 'Pembukuan', 'chart', [
-        $rekapJurnal,
+        $jurnalUmum,
         $makeItem('Laba Rugi', 'reports.profit-loss', 'chart'),
         $user->hasRole('kepala_unit') ? null : $makeItem('Alokasi Laba', 'reports.profit-allocation', 'chart'),
+        $makeItem('Buku Besar', 'reports.general-ledger', 'book'),
+        $makeItem('Neraca Saldo', 'reports.trial-balance', 'chart'),
+    ]);
+
+    $pembukuanBaca = $makeGroup('pembukuan', 'Pembukuan', 'chart', [
+        $rekapPendapatan,
+        $jurnalUmum,
+        $makeItem('Laba Rugi', 'reports.profit-loss', 'chart'),
+        $makeItem('Alokasi Laba', 'reports.profit-allocation', 'chart'),
         $makeItem('Buku Besar', 'reports.general-ledger', 'book'),
         $makeItem('Neraca Saldo', 'reports.trial-balance', 'chart'),
     ]);
@@ -77,7 +89,7 @@
         ],
         $user->hasRole('kepala_desa') => [
             $beranda,
-            $pembukuan,
+            $pembukuanBaca,
             $aset,
             $makeItem('Hak Akses', 'kepala-desa.users', 'users'),
         ],
@@ -103,7 +115,7 @@
         ],
         $user->hasRole('pengawas') => [
             $beranda,
-            $pembukuan,
+            $pembukuanBaca,
             $aset,
         ],
         default => [],

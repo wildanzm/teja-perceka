@@ -1,7 +1,10 @@
 <div class="flex h-full w-full flex-col gap-4 sm:gap-6 max-w-full mx-auto pb-10 min-w-0">
 
-    <x-page-header title="Rekap & Jurnal"
-        description="Rincian pendapatan operasional dan seluruh jurnal transaksi pada periode yang sama." />
+    <x-page-header
+        :title="$view === 'journal' ? 'Jurnal Umum' : 'Rekap Pendapatan'"
+        :description="$view === 'journal'
+            ? 'Seluruh jurnal transaksi beserta akun debit dan kreditnya.'
+            : 'Rincian pendapatan operasional pada periode terpilih.'" />
 
     {{-- Filter periode: satu set kontrol untuk kedua bagian halaman. --}}
     <div class="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col gap-5">
@@ -105,33 +108,7 @@
         </div>
     </div>
 
-    {{-- Rekap pendapatan --}}
-    <section class="flex min-w-0 flex-col gap-3">
-        <div class="flex items-center gap-3 pt-2">
-            <span class="inline-block h-6 w-1 rounded-full bg-brand-400" aria-hidden="true"></span>
-            <h2 class="text-lg font-semibold text-brand-900">Rekap Pendapatan</h2>
-        </div>
-
-        <livewire:transactions.revenue-tab
-            :unitId="$unit_id"
-            :mode="$mode"
-            :transactionDate="$transactionDate"
-            :week="$week"
-            :month="$month"
-            :semester="$semester"
-            :semesterYear="$semesterYear"
-            :year="$year"
-            wire:key="rekap-pendapatan-{{ $unit_id }}-{{ $mode }}-{{ $transactionDate }}-{{ $week }}-{{ $month }}-{{ $semester }}-{{ $semesterYear }}-{{ $year }}"
-        />
-    </section>
-
-    {{-- Jurnal umum --}}
-    <section class="flex min-w-0 flex-col gap-3">
-        <div class="flex items-center gap-3 pt-2">
-            <span class="inline-block h-6 w-1 rounded-full bg-brand-400" aria-hidden="true"></span>
-            <h2 class="text-lg font-semibold text-brand-900">Jurnal Umum</h2>
-        </div>
-
+    @if ($view === 'journal')
         {{-- Urutkan holds the longest value ("Tanggal · Terlama"): 127px of text plus
              28px padding and the native arrow need ~185px, so the column is
              allowed to grow past min-w-40 before the row wraps. --}}
@@ -192,6 +169,18 @@
             :search="$search"
             wire:key="jurnal-umum-{{ $unit_id }}-{{ $mode }}-{{ $transactionDate }}-{{ $week }}-{{ $month }}-{{ $semester }}-{{ $semesterYear }}-{{ $year }}-{{ $sortField }}-{{ $sortDirection }}-{{ $viewMode }}"
         />
-    </section>
+    @else
+        <livewire:transactions.revenue-tab
+            :unitId="$unit_id"
+            :mode="$mode"
+            :transactionDate="$transactionDate"
+            :week="$week"
+            :month="$month"
+            :semester="$semester"
+            :semesterYear="$semesterYear"
+            :year="$year"
+            wire:key="rekap-pendapatan-{{ $unit_id }}-{{ $mode }}-{{ $transactionDate }}-{{ $week }}-{{ $month }}-{{ $semester }}-{{ $semesterYear }}-{{ $year }}"
+        />
+    @endif
 
 </div>

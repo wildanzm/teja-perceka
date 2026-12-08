@@ -15,6 +15,7 @@ test('history recap defaults to the current period and the BUMDes scope', functi
 
     Livewire::test(HistoryRecap::class)
         ->assertOk()
+        ->assertSet('view', 'revenue')
         ->assertSet('unit_id', 'bumdes')
         ->assertSet('month', '2026-09');
 });
@@ -28,11 +29,16 @@ test('unit heads are pinned to their own unit', function () {
         ->assertSet('unit_id', $unit->id);
 });
 
-test('the revenue recap and the general journal share one page', function () {
+test('the revenue recap and the general journal are separate pages', function () {
     $this->actingAs(createUserWithRole('bendahara'));
 
-    Livewire::test(HistoryRecap::class)
-        ->assertSee('Rekap & Jurnal')
+    $this->get(route('history-recap'))
+        ->assertOk()
         ->assertSee('Rekap Pendapatan')
-        ->assertSee('Jurnal Umum');
+        ->assertDontSee('Cari Transaksi');
+
+    $this->get(route('journal.index'))
+        ->assertOk()
+        ->assertSee('Jurnal Umum')
+        ->assertSee('Cari Transaksi');
 });

@@ -91,6 +91,7 @@ function roleRouteAccessMatrix(): array
         'profit allocation report' => ['reports.profit-allocation', 'pengawas'],
         'assets page' => ['assets.manage', 'kepala_unit'],
         'history recap' => ['history-recap', 'pengawas'],
+        'general journal' => ['journal.index', 'pengawas'],
     ];
 }
 
