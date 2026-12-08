@@ -7,17 +7,17 @@
             : 'Rincian transaksi pendapatan operasional pada periode terpilih.'" />
 
     @php
-        // Filters stay side by side at every width: two columns on the narrowest
-        // phone, then one column per filter from `lg` up. A single stacked column
-        // made the active period hard to scan.
+        // Filters stay side by side from `sm` up: two columns, then one column per
+        // filter from `lg`. Below `sm` they stack, and every cell keeps the same
+        // label/control rhythm so the row reads as one straight line.
         $showEntity = ! auth()->user()->hasRole('kepala_unit');
         $filterCount = 2 + ($showEntity ? 1 : 0) + ($view === 'journal' ? 2 : 0);
 
         $filterGrid = match ($filterCount) {
-            5 => 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5',
-            4 => 'grid-cols-2 lg:grid-cols-4',
-            3 => 'grid-cols-2 sm:grid-cols-3',
-            default => 'grid-cols-2',
+            5 => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-5',
+            4 => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+            3 => 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3',
+            default => 'grid-cols-1 sm:grid-cols-2',
         };
     @endphp
 
@@ -31,7 +31,7 @@
                 <div class="flex min-w-0 flex-col gap-1.5">
                     <label for="filter-unit" class="text-sm font-medium text-zinc-700">Entitas / Unit Usaha</label>
                     <select id="filter-unit" wire:model.live.debounce.250ms="unit_id"
-                        class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors font-medium cursor-pointer">
+                        class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                         <option value="bumdes">BUMDes</option>
                         <option value="all">Semua Unit Usaha</option>
                         <optgroup label="Per Unit Usaha">
@@ -55,32 +55,29 @@
                 </select>
             </div>
 
-            {{-- Date/period picker. Each mode owns its label, so the control keeps a
-                 proper `for`/`id` pair instead of a floating label. --}}
+            {{-- Date/period picker. Same label + control rhythm as the selects, and the
+                 label targets the input flatpickr swaps in, so the row stays aligned. --}}
             <div class="flex min-w-0 flex-col gap-1.5">
                 @if($mode === 'daily')
+                    <label for="hr-date-input" class="text-sm font-medium text-zinc-700">Pilih Tanggal</label>
                     <x-date-field
                         id="hr-date"
                         property="transactionDate"
-                        label="Pilih Tanggal"
-                        label-class="block text-sm font-medium text-zinc-700"
                         max-today
                         live />
                 @elseif($mode === 'weekly')
+                    <label for="hr-week-input" class="text-sm font-medium text-zinc-700">Pilih Minggu</label>
                     <x-date-field
                         id="hr-week"
                         property="week"
-                        label="Pilih Minggu"
-                        label-class="block text-sm font-medium text-zinc-700"
                         max-today
                         live />
                 @elseif($mode === 'monthly')
+                    <label for="hr-month-input" class="text-sm font-medium text-zinc-700">Pilih Bulan</label>
                     <x-date-field
                         id="hr-month"
                         property="month"
                         mode="month"
-                        label="Pilih Bulan"
-                        label-class="block text-sm font-medium text-zinc-700"
                         max-today
                         live />
                 @elseif($mode === 'semester')
