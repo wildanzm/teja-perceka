@@ -6,18 +6,31 @@
             ? 'Seluruh jurnal transaksi beserta akun debit dan kreditnya.'
             : 'Rincian transaksi pendapatan operasional pada periode terpilih.'" />
 
-    {{-- Filter: satu kartu untuk periode dan kontrol jurnal. --}}
+    @php
+        // Filters stay side by side at every width: two columns on the narrowest
+        // phone, then one column per filter from `lg` up. A single stacked column
+        // made the active period hard to scan.
+        $showEntity = ! auth()->user()->hasRole('kepala_unit');
+        $filterCount = 2 + ($showEntity ? 1 : 0) + ($view === 'journal' ? 2 : 0);
+
+        $filterGrid = match ($filterCount) {
+            5 => 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5',
+            4 => 'grid-cols-2 lg:grid-cols-4',
+            3 => 'grid-cols-2 sm:grid-cols-3',
+            default => 'grid-cols-2',
+        };
+    @endphp
+
+    {{-- Filter card: the period controls, the journal-only controls when the
+         journal page renders, and the full-width search field. --}}
     <div class="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col gap-5">
 
-        {{-- One row on desktop, matching the report pages; below md the controls stack.
-             Wrapping is allowed because the semester pair cannot shrink past its two
-             fields, and a clipped value would hide the active period. --}}
-        <div class="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end md:gap-x-3 md:gap-y-4">
-            {{-- Entity / Unit selector (for non-unit-heads only) --}}
-            @unless(auth()->user()->hasRole('kepala_unit'))
-                <div class="flex w-full min-w-0 flex-col gap-1.5 md:w-auto md:flex-1 md:min-w-36">
-                    <label class="text-sm font-medium text-zinc-700">Entitas / Unit Usaha</label>
-                    <select wire:model.live.debounce.250ms="unit_id"
+        <div class="grid gap-4 {{ $filterGrid }}">
+            {{-- Entity / unit selector (hidden for unit heads, who are pinned to their unit) --}}
+            @if ($showEntity)
+                <div class="flex min-w-0 flex-col gap-1.5">
+                    <label for="filter-unit" class="text-sm font-medium text-zinc-700">Entitas / Unit Usaha</label>
+                    <select id="filter-unit" wire:model.live.debounce.250ms="unit_id"
                         class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors font-medium cursor-pointer">
                         <option value="bumdes">BUMDes</option>
                         <option value="all">Semua Unit Usaha</option>
@@ -28,14 +41,11 @@
                         </optgroup>
                     </select>
                 </div>
-            @endunless
+            @endif
 
-            {{-- Every select needs room for its longest option plus the native arrow,
-                 so each column keeps a readable minimum and the row wraps before any
-                 value gets clipped. --}}
-            <div class="flex w-full min-w-0 flex-col gap-1.5 md:w-auto md:flex-1 md:min-w-36">
-                <label class="text-sm font-medium text-zinc-700">Periode</label>
-                <select wire:model.live.debounce.250ms="mode"
+            <div class="flex min-w-0 flex-col gap-1.5">
+                <label for="filter-mode" class="text-sm font-medium text-zinc-700">Periode</label>
+                <select id="filter-mode" wire:model.live.debounce.250ms="mode"
                     class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                     <option value="daily">Harian</option>
                     <option value="weekly">Mingguan</option>
@@ -45,30 +55,23 @@
                 </select>
             </div>
 
-            {{-- Date/period picker. The label and the fields live in one column so the
-                 group keeps the row's baseline; in semester mode the pair takes its
-                 own content width instead of splitting the leftover flex space. --}}
-            <div class="flex w-full min-w-0 flex-col gap-1.5 {{ $mode === 'semester' ? 'md:w-auto md:flex-none' : 'md:w-auto md:flex-1 md:min-w-40' }}">
-                <label class="text-sm font-medium text-zinc-700">
-                    @if($mode === 'daily') Pilih Tanggal
-                    @elseif($mode === 'weekly') Pilih Minggu
-                    @elseif($mode === 'monthly') Pilih Bulan
-                    @elseif($mode === 'semester') Pilih Semester
-                    @elseif($mode === 'yearly') Pilih Tahun
-                    @else Pilih Periode
-                    @endif
-                </label>
+            {{-- Date/period picker. Each mode owns its label, so the control keeps a
+                 proper `for`/`id` pair instead of a floating label. --}}
+            <div class="flex min-w-0 flex-col gap-1.5">
                 @if($mode === 'daily')
                     <x-date-field
                         id="hr-date"
                         property="transactionDate"
+                        label="Pilih Tanggal"
+                        label-class="block text-sm font-medium text-zinc-700"
                         max-today
                         live />
                 @elseif($mode === 'weekly')
                     <x-date-field
                         id="hr-week"
                         property="week"
-                        label-class="hidden"
+                        label="Pilih Minggu"
+                        label-class="block text-sm font-medium text-zinc-700"
                         max-today
                         live />
                 @elseif($mode === 'monthly')
@@ -76,28 +79,32 @@
                         id="hr-month"
                         property="month"
                         mode="month"
+                        label="Pilih Bulan"
+                        label-class="block text-sm font-medium text-zinc-700"
                         max-today
                         live />
                 @elseif($mode === 'semester')
-                    {{-- Each field carries its own width, so a narrow column cannot
-                         squeeze the selected value away. --}}
-                    <div wire:key="picker-semester" class="flex w-full min-w-0 flex-col gap-2 sm:flex-row md:w-auto md:shrink-0">
-                        <select wire:model.live.debounce.250ms="semester" aria-label="Semester"
-                            class="w-full min-w-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer sm:w-56">
+                    <label for="filter-semester" class="text-sm font-medium text-zinc-700">Pilih Semester</label>
+                    {{-- Stacked in one cell: side by side they would squeeze the
+                         longer semester option on a phone. --}}
+                    <div wire:key="picker-semester" class="flex min-w-0 flex-col gap-2">
+                        <select id="filter-semester" wire:model.live.debounce.250ms="semester"
+                            class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                             <option value="1">Semester 1 (Jan - Jun)</option>
                             @if (\App\Support\SafeDates::canOpenSemester2())
                                 <option value="2">Semester 2 (Jul - Des)</option>
                             @endif
                         </select>
                         <select wire:model.live.debounce.500ms="semesterYear" aria-label="Tahun semester"
-                            class="w-full shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer sm:w-24">
+                            class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                             @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
                                 <option value="{{ $year }}">{{ $year }}</option>
                             @endfor
                         </select>
                     </div>
                 @elseif($mode === 'yearly')
-                    <select wire:key="picker-tahunan" wire:model.live.debounce.500ms="year" aria-label="Tahun"
+                    <label for="filter-year" class="text-sm font-medium text-zinc-700">Pilih Tahun</label>
+                    <select id="filter-year" wire:key="picker-tahunan" wire:model.live.debounce.500ms="year"
                         class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                         @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
                             <option value="{{ $year }}">{{ $year }}</option>
@@ -106,11 +113,11 @@
                 @endif
             </div>
 
-            {{-- Journal-only controls stay in the same row as the period filters. --}}
+            {{-- Journal-only controls share the grid row with the period filters. --}}
             @if ($view === 'journal')
-                <div class="flex w-full min-w-0 flex-col gap-1.5 md:w-auto md:flex-1 md:min-w-36">
-                    <label class="text-sm font-medium text-zinc-700">Urutkan</label>
-                    <select wire:model.live.debounce.250ms="sortOption"
+                <div class="flex min-w-0 flex-col gap-1.5">
+                    <label for="filter-sort" class="text-sm font-medium text-zinc-700">Urutkan</label>
+                    <select id="filter-sort" wire:model.live.debounce.250ms="sortOption"
                         class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                         <option value="transaction_date-asc">Tanggal · Terlama</option>
                         <option value="transaction_date-desc">Tanggal · Terbaru</option>
@@ -118,9 +125,9 @@
                         <option value="voucher_number-desc">Bukti · Z–A</option>
                     </select>
                 </div>
-                <div class="flex w-full min-w-0 flex-col gap-1.5 md:w-auto md:flex-1 md:min-w-28">
-                    <label class="text-sm font-medium text-zinc-700">Tampilan</label>
-                    <select wire:model.live.debounce.250ms="viewMode"
+                <div class="flex min-w-0 flex-col gap-1.5">
+                    <label for="filter-view" class="text-sm font-medium text-zinc-700">Tampilan</label>
+                    <select id="filter-view" wire:model.live.debounce.250ms="viewMode"
                         class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
                         <option value="summary">Ringkas</option>
                         <option value="detailed">Rinci</option>
@@ -133,8 +140,9 @@
             <div class="flex flex-col gap-1.5">
                 <label for="input-cari-jurnal" class="text-sm font-medium text-zinc-700">Cari Transaksi</label>
                 <div class="relative">
-                    <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 pointer-events-none"
-                        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-500 pointer-events-none"
+                        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+                        aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                     </svg>
@@ -144,7 +152,7 @@
                         placeholder="Cari keterangan, bukti, kode, atau nama akun..."
                         id="input-cari-jurnal"
                         maxlength="100"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-zinc-200 text-sm text-zinc-900 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors"
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-zinc-200 text-sm text-zinc-900 placeholder:text-zinc-500 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors"
                     >
                 </div>
             </div>

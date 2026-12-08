@@ -1,6 +1,6 @@
 <x-layouts::app.sidebar :title="$title ?? null">
-    {{-- Pembungkus tanpa padding: memberi containing block ber-tinggi auto supaya
-         `h-full` di halaman tidak mewarisi tinggi <main> dan melar mengisi viewport. --}}
+    {{-- Unpadded wrapper: it gives an auto-height containing block so `h-full` on a
+         page does not inherit <main>'s height and stretch to fill the viewport. --}}
     <div>
         {{ $slot }}
     </div>

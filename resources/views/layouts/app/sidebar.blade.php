@@ -326,7 +326,7 @@
             <main class="flex-1 px-4 pt-2 pb-3 sm:px-6 sm:pt-4 sm:pb-6 lg:p-14">
                 {{ $slot }}
 
-                {{-- Ruang agar konten terakhir tidak tertutup bottom nav --}}
+                {{-- Keeps the last content clear of the fixed bottom nav --}}
                 <div class="h-[calc(5.5rem+env(safe-area-inset-bottom))] lg:hidden" aria-hidden="true"></div>
             </main>
         </div>
