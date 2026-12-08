@@ -133,7 +133,7 @@
             <p class="text-zinc-500 text-sm max-w-md mx-auto mb-6">{{ $data['emptyMessage'] }}</p>
             @if($this->isKepalaUnit)
                 <flux:button variant="primary" icon="plus" href="{{ route('unit.record-transaction') }}">
-                    Input Transaksi Baru
+                    Catat Pendapatan Baru
                 </flux:button>
             @endif
         </div>

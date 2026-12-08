@@ -2,7 +2,7 @@
     x-data
     x-effect="document.body.style.overflow = ($wire.showCreateModal || $wire.showEditModal || $wire.showDeleteModal) ? 'hidden' : ''">
 
-    <x-page-header title="Input Transaksi" description="Pencatatan pendapatan tambahan dan pendapatan lainnya BUMDes.">
+    <x-page-header title="Catat Pendapatan" description="Pencatatan pendapatan tambahan dan pendapatan lainnya BUMDes.">
         <x-slot:actions>
             <button type="button" wire:click="openCreateModal"
                 class="flex items-center justify-center gap-1.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-700/20 px-4 py-2.5 rounded-xl transition-all shadow-sm shrink-0">

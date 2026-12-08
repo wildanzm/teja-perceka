@@ -1,14 +1,10 @@
 <div class="flex h-full w-full flex-col gap-4 sm:gap-6 max-w-full mx-auto pb-10 min-w-0">
 
-    <x-page-header
-        :title="$tab === 'journal' ? 'Jurnal Umum' : 'Rekap Pendapatan'"
-        :description="$tab === 'journal'
-            ? 'Seluruh jurnal transaksi beserta akun debit dan kreditnya.'
-            : 'Rincian pendapatan operasional beserta rekap per periode.'" />
+    <x-page-header title="Rekap & Jurnal"
+        description="Rincian pendapatan operasional dan seluruh jurnal transaksi pada periode yang sama." />
 
-    {{-- Filter section --}}
+    {{-- Filter periode: satu set kontrol untuk kedua bagian halaman. --}}
     <div class="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col gap-5">
-
 
         {{-- One row on desktop, matching the report pages; below md the controls stack.
              Wrapping is allowed because the semester pair cannot shrink past its two
@@ -106,11 +102,41 @@
                     </select>
                 @endif
             </div>
+        </div>
+    </div>
 
-            {{-- Urutkan holds the longest value ("Tanggal · Terlama"): 127px of text plus
-                 28px padding and the native arrow need ~185px, so the column is
-                 allowed to grow past min-w-40 before the row wraps. --}}
-            @if($tab === 'journal')
+    {{-- Rekap pendapatan --}}
+    <section class="flex min-w-0 flex-col gap-3">
+        <div class="flex items-center gap-3 pt-2">
+            <span class="inline-block h-6 w-1 rounded-full bg-brand-400" aria-hidden="true"></span>
+            <h2 class="text-lg font-semibold text-brand-900">Rekap Pendapatan</h2>
+        </div>
+
+        <livewire:transactions.revenue-tab
+            :unitId="$unit_id"
+            :mode="$mode"
+            :transactionDate="$transactionDate"
+            :week="$week"
+            :month="$month"
+            :semester="$semester"
+            :semesterYear="$semesterYear"
+            :year="$year"
+            wire:key="rekap-pendapatan-{{ $unit_id }}-{{ $mode }}-{{ $transactionDate }}-{{ $week }}-{{ $month }}-{{ $semester }}-{{ $semesterYear }}-{{ $year }}"
+        />
+    </section>
+
+    {{-- Jurnal umum --}}
+    <section class="flex min-w-0 flex-col gap-3">
+        <div class="flex items-center gap-3 pt-2">
+            <span class="inline-block h-6 w-1 rounded-full bg-brand-400" aria-hidden="true"></span>
+            <h2 class="text-lg font-semibold text-brand-900">Jurnal Umum</h2>
+        </div>
+
+        {{-- Urutkan holds the longest value ("Tanggal · Terlama"): 127px of text plus
+             28px padding and the native arrow need ~185px, so the column is
+             allowed to grow past min-w-40 before the row wraps. --}}
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col gap-4">
+            <div class="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end md:gap-x-3 md:gap-y-4">
                 <div class="flex w-full min-w-0 flex-col gap-1.5 md:w-auto md:flex-1 md:min-w-48 md:max-w-56">
                     <label class="text-sm font-medium text-zinc-700">Urutkan</label>
                     <select wire:model.live.debounce.250ms="sortOption"
@@ -129,10 +155,8 @@
                         <option value="detailed">Rinci</option>
                     </select>
                 </div>
-            @endif
-        </div>
+            </div>
 
-        @if($tab === 'journal')
             <div class="flex flex-col gap-1.5">
                 <label for="input-cari-jurnal" class="text-sm font-medium text-zinc-700">Cari Transaksi</label>
                 <div class="relative">
@@ -151,52 +175,23 @@
                     >
                 </div>
             </div>
-        @endif
-    </div>
+        </div>
 
-    {{-- Tabs --}}
-    <div class="grid grid-cols-2 border-b border-zinc-200">
-        <button wire:click="$set('tab', 'revenue')" aria-pressed="{{ $tab === 'revenue' ? 'true' : 'false' }}"
-                class="pb-3 px-1 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap text-center focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 rounded-t-lg {{ $tab === 'revenue' ? 'border-brand-500 text-brand-700' : 'border-transparent text-zinc-500 hover:text-zinc-700 hover:border-zinc-300' }}">
-            Pendapatan
-        </button>
-        <button wire:click="$set('tab', 'journal')" aria-pressed="{{ $tab === 'journal' ? 'true' : 'false' }}"
-                class="pb-3 px-1 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap text-center focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 rounded-t-lg {{ $tab === 'journal' ? 'border-brand-500 text-brand-700' : 'border-transparent text-zinc-500 hover:text-zinc-700 hover:border-zinc-300' }}">
-            Jurnal Umum
-        </button>
-    </div>
-
-    {{-- Tab content --}}
-    <div class="mt-2 min-w-0">
-        @if($tab === 'revenue')
-            <livewire:transactions.revenue-tab 
-                :unitId="$unit_id"
-                :mode="$mode"
-                :transactionDate="$transactionDate"
-                :week="$week"
-                :month="$month"
-                :semester="$semester"
-                :semesterYear="$semesterYear"
-                :year="$year" 
-                wire:key="tab-pendapatan-{{ $unit_id }}-{{ $mode }}-{{ $transactionDate }}-{{ $week }}-{{ $month }}-{{ $semester }}-{{ $semesterYear }}-{{ $year }}"
-            />
-        @elseif($tab === 'journal')
-            <livewire:transactions.journal-tab
-                :unitId="$unit_id"
-                :mode="$mode"
-                :transactionDate="$transactionDate"
-                :week="$week"
-                :month="$month"
-                :semester="$semester"
-                :semesterYear="$semesterYear"
-                :year="$year"
-                :sortField="$sortField"
-                :sortDirection="$sortDirection"
-                :viewMode="$viewMode"
-                :search="$search"
-                wire:key="tab-jurnal-{{ $unit_id }}-{{ $mode }}-{{ $transactionDate }}-{{ $week }}-{{ $month }}-{{ $semester }}-{{ $semesterYear }}-{{ $year }}-{{ $sortField }}-{{ $sortDirection }}-{{ $viewMode }}"
-            />
-        @endif
-    </div>
+        <livewire:transactions.journal-tab
+            :unitId="$unit_id"
+            :mode="$mode"
+            :transactionDate="$transactionDate"
+            :week="$week"
+            :month="$month"
+            :semester="$semester"
+            :semesterYear="$semesterYear"
+            :year="$year"
+            :sortField="$sortField"
+            :sortDirection="$sortDirection"
+            :viewMode="$viewMode"
+            :search="$search"
+            wire:key="jurnal-umum-{{ $unit_id }}-{{ $mode }}-{{ $transactionDate }}-{{ $week }}-{{ $month }}-{{ $semester }}-{{ $semesterYear }}-{{ $year }}-{{ $sortField }}-{{ $sortDirection }}-{{ $viewMode }}"
+        />
+    </section>
 
 </div>

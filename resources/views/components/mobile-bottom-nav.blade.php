@@ -27,17 +27,12 @@
         'close' => ['M6 18 18 6M6 6l12 12'],
     ];
 
-    $tab = request()->query('tab', 'revenue');
-
-    $makeItem = function (string $label, string $routeName, string $icon, ?string $tabFilter = null) use ($tab) {
-        return [
-            'label' => $label,
-            'route' => $routeName,
-            'query' => $tabFilter ? ['tab' => $tabFilter] : [],
-            'icon' => $icon,
-            'active' => request()->routeIs($routeName) && ($tabFilter === null || $tab === $tabFilter),
-        ];
-    };
+    $makeItem = fn (string $label, string $routeName, string $icon) => [
+        'label' => $label,
+        'route' => $routeName,
+        'icon' => $icon,
+        'active' => request()->routeIs($routeName),
+    ];
 
     $makeGroup = function (string $key, string $label, string $icon, array $children) {
         $children = array_values(array_filter($children));
@@ -53,35 +48,23 @@
 
     $beranda = $makeItem('Beranda', $dashboardRoute, 'home');
     $aset = $makeItem('Aset', 'assets.manage', 'archive');
-    $rekapPendapatan = $makeItem('Rekap Pendapatan', 'history-recap', 'history', 'revenue');
-    $jurnalUmum = $makeItem('Jurnal Umum', 'history-recap', 'book', 'journal');
+    $rekapJurnal = $makeItem('Rekap & Jurnal', 'history-recap', 'book');
 
     $transaksi = $makeGroup('transaksi', 'Transaksi', 'pencil', $user->hasRole('kepala_unit')
         ? [
-            $makeItem('Input Transaksi', 'unit.record-transaction', 'pencil'),
+            $makeItem('Catat Pendapatan', 'unit.record-transaction', 'pencil'),
             $makeItem('Kelola Pendapatan', 'unit.manage-prices', 'cash'),
             $makeItem('Catat Pengeluaran', 'unit.record-expense', 'minus'),
-            $rekapPendapatan,
         ]
         : [
-            $makeItem('Input Transaksi', 'bumdes.record-transaction', 'pencil'),
+            $makeItem('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
             $makeItem('Catat Pengeluaran', 'expenses.record', 'minus'),
-            $rekapPendapatan,
         ]);
 
-    $laporan = $makeGroup('laporan', 'Laporan', 'chart', [
-        $jurnalUmum,
+    $pembukuan = $makeGroup('pembukuan', 'Pembukuan', 'chart', [
+        $rekapJurnal,
         $makeItem('Laba Rugi', 'reports.profit-loss', 'chart'),
         $user->hasRole('kepala_unit') ? null : $makeItem('Alokasi Laba', 'reports.profit-allocation', 'chart'),
-        $makeItem('Buku Besar', 'reports.general-ledger', 'book'),
-        $makeItem('Neraca Saldo', 'reports.trial-balance', 'chart'),
-    ]);
-
-    $laporanBaca = $makeGroup('laporan', 'Laporan', 'chart', [
-        $rekapPendapatan,
-        $jurnalUmum,
-        $makeItem('Laba Rugi', 'reports.profit-loss', 'chart'),
-        $makeItem('Alokasi Laba', 'reports.profit-allocation', 'chart'),
         $makeItem('Buku Besar', 'reports.general-ledger', 'book'),
         $makeItem('Neraca Saldo', 'reports.trial-balance', 'chart'),
     ]);
@@ -94,14 +77,14 @@
         ],
         $user->hasRole('kepala_desa') => [
             $beranda,
-            $laporanBaca,
+            $pembukuan,
             $aset,
             $makeItem('Hak Akses', 'kepala-desa.users', 'users'),
         ],
         $user->hasRole('direktur_bumdes') => [
             $beranda,
             $transaksi,
-            $laporan,
+            $pembukuan,
             $makeGroup('lainnya', 'Lainnya', 'grid', [
                 $aset,
                 $makeItem('Akun Unit', 'direktur-bumdes.manage-accounts', 'users'),
@@ -110,17 +93,17 @@
         $user->hasRole('sekretaris'), $user->hasRole('bendahara') => [
             $beranda,
             $transaksi,
-            $laporan,
+            $pembukuan,
             $aset,
         ],
         $user->hasRole('kepala_unit') => [
             $beranda,
             $transaksi,
-            $laporan,
+            $pembukuan,
         ],
         $user->hasRole('pengawas') => [
             $beranda,
-            $laporanBaca,
+            $pembukuan,
             $aset,
         ],
         default => [],
@@ -157,7 +140,7 @@
                             <span class="max-w-full truncate">{{ $entry['label'] }}</span>
                         </button>
                     @else
-                        <a href="{{ route($entry['route'], $entry['query']) }}" wire:navigate
+                        <a href="{{ route($entry['route']) }}" wire:navigate
                             @if ($entry['active']) aria-current="page" @endif
                             class="{{ $baseClass }} {{ $stateClass }}">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
@@ -208,7 +191,7 @@
 
                         <div class="flex flex-col gap-1">
                             @foreach ($entry['children'] as $child)
-                                <a href="{{ route($child['route'], $child['query']) }}" wire:navigate
+                                <a href="{{ route($child['route']) }}" wire:navigate
                                     @if ($child['active']) aria-current="page" @endif
                                     class="flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150 {{ $child['active'] ? 'font-semibold text-brand-700' : 'font-medium text-zinc-700 hover:text-brand-700' }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"

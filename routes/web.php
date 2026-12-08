@@ -146,7 +146,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('assets.manage');
 
     Route::middleware(['role:kepala_unit|sekretaris|bendahara|direktur_bumdes|kepala_desa|pengawas'])
-        ->get('pendapatan', fn () => redirect()->route('history-recap', ['tab' => 'revenue']))
+        ->get('pendapatan', fn () => redirect()->route('history-recap'))
         ->name('revenue');
 
     Route::middleware(['role:kepala_unit|sekretaris|bendahara|direktur_bumdes|kepala_desa|pengawas'])

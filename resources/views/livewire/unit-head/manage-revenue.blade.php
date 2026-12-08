@@ -31,7 +31,7 @@
                     </svg>
                     Tambah Kategori Pendapatan Baru
                 </h2>
-                <p class="text-xs text-brand-600 mt-0.5">Kategori baru akan langsung muncul di form Input Transaksi Harian.</p>
+                <p class="text-xs text-brand-600 mt-0.5">Kategori baru akan langsung muncul di form Catat Pendapatan Harian.</p>
             </div>
 
             <form wire:submit.prevent="createCategory" class="p-5 flex flex-col gap-4">

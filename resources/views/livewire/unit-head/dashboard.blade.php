@@ -16,7 +16,7 @@
                 </div>
                 <div class="min-w-0">
                     <h2 class="text-base font-bold text-red-900 leading-tight">
-                        Peringatan: Belum Input Transaksi!
+                        Peringatan: Belum Catat Pendapatan!
                     </h2>
                     <p class="text-sm text-red-700 mt-0.5 leading-relaxed">
                         Anda belum mengisi transaksi untuk

@@ -27,7 +27,7 @@ use Livewire\Component;
  * @property-read list<array{id: string, label: string}> $revenueAccountOptions
  */
 #[Layout('layouts.app')]
-#[Title('Input Transaksi')]
+#[Title('Catat Pendapatan')]
 class RecordIncome extends Component
 {
     public string $transactionDate = '';

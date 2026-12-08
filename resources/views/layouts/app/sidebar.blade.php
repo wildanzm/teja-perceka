@@ -34,15 +34,11 @@
 
             <!-- Primary navigation -->
             <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-
                 @php
-                    $tab = request()->query('tab', 'revenue');
-
                     $icons = [
                         'panel' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />',
                         'chart' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />',
                         'pencil' => '<path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />',
-                        'history' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v12m0 0-3.75-3.75M17.25 21 21 17.25" />',
                         'book' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />',
                         'allocation' => '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" /><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" />',
                         'minus' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />',
@@ -50,26 +46,33 @@
                         'clock' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />',
                         'archive' => '<path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />',
                         'cash' => '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /><text x="12" y="15.5" text-anchor="middle" font-weight="700" font-size="10" fill="currentColor" stroke="none" font-family="sans-serif">Rp</text>',
+                        'chevron' => '<path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />',
                     ];
 
-                    $item = function (string $label, string $route, string $icon, ?string $tabFilter = null) use ($tab): array {
+                    $item = function (string $label, string $route, string $icon): array {
                         return [
                             'label' => $label,
-                            'url' => route($route, $tabFilter ? ['tab' => $tabFilter] : []),
+                            'url' => route($route),
                             'icon' => $icon,
-                            'active' => request()->routeIs($route) && ($tabFilter === null || $tab === $tabFilter),
+                            'active' => request()->routeIs($route),
                         ];
                     };
 
-                    $rekapPendapatan = $item('Rekap Pendapatan', 'history-recap', 'history', 'revenue');
-                    $jurnalUmum = $item('Jurnal Umum', 'history-recap', 'book', 'journal');
-                    $laporanLengkap = [
-                        $jurnalUmum,
+                    $pembukuan = [
+                        $item('Rekap & Jurnal', 'history-recap', 'book'),
                         $item('Laba Rugi', 'reports.profit-loss', 'chart'),
                         $item('Alokasi Laba', 'reports.profit-allocation', 'allocation'),
                         $item('Buku Besar', 'reports.general-ledger', 'book'),
                         $item('Neraca Saldo', 'reports.trial-balance', 'chart'),
                     ];
+
+                    $pembukuanUnit = [
+                        $item('Rekap & Jurnal', 'history-recap', 'book'),
+                        $item('Laba Rugi', 'reports.profit-loss', 'chart'),
+                        $item('Buku Besar', 'reports.general-ledger', 'book'),
+                        $item('Neraca Saldo', 'reports.trial-balance', 'chart'),
+                    ];
+
                     $aset = $item('Daftar Aset', 'assets.manage', 'archive');
 
                     $user = auth()->user();
@@ -86,10 +89,7 @@
                             ['label' => null, 'items' => [
                                 $item('Dashboard', 'kepala-desa.dashboard', 'chart'),
                             ]],
-                            ['label' => 'Laporan', 'items' => [
-                                $rekapPendapatan,
-                                ...$laporanLengkap,
-                            ]],
+                            ['label' => 'Pembukuan', 'items' => $pembukuan],
                             ['label' => 'Aset & Akses', 'items' => [
                                 $aset,
                                 $item('Kelola Hak Akses', 'kepala-desa.users', 'users'),
@@ -100,11 +100,10 @@
                                 $item('Dashboard', 'sekretaris.dashboard', 'chart'),
                             ]],
                             ['label' => 'Transaksi', 'items' => [
-                                $item('Input Transaksi', 'bumdes.record-transaction', 'pencil'),
+                                $item('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
                                 $item('Catat Pengeluaran', 'expenses.record', 'minus'),
-                                $rekapPendapatan,
                             ]],
-                            ['label' => 'Laporan', 'items' => $laporanLengkap],
+                            ['label' => 'Pembukuan', 'items' => $pembukuan],
                             ['label' => 'Aset', 'items' => [$aset]],
                         ]],
                         $user->hasRole('bendahara') => ['Bendahara', [
@@ -112,11 +111,10 @@
                                 $item('Dashboard', 'bendahara.dashboard', 'chart'),
                             ]],
                             ['label' => 'Transaksi', 'items' => [
-                                $item('Input Transaksi', 'bumdes.record-transaction', 'pencil'),
+                                $item('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
                                 $item('Catat Pengeluaran', 'expenses.record', 'minus'),
-                                $rekapPendapatan,
                             ]],
-                            ['label' => 'Laporan', 'items' => $laporanLengkap],
+                            ['label' => 'Pembukuan', 'items' => $pembukuan],
                             ['label' => 'Aset', 'items' => [$aset]],
                         ]],
                         $user->hasRole('direktur_bumdes') => ['Direktur BUMDes', [
@@ -124,11 +122,10 @@
                                 $item('Dashboard', 'direktur-bumdes.dashboard', 'chart'),
                             ]],
                             ['label' => 'Transaksi', 'items' => [
-                                $item('Input Transaksi', 'bumdes.record-transaction', 'pencil'),
+                                $item('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
                                 $item('Catat Pengeluaran', 'expenses.record', 'minus'),
-                                $rekapPendapatan,
                             ]],
-                            ['label' => 'Laporan', 'items' => $laporanLengkap],
+                            ['label' => 'Pembukuan', 'items' => $pembukuan],
                             ['label' => 'Aset & Akun', 'items' => [
                                 $aset,
                                 $item('Kelola Akun Unit', 'direktur-bumdes.manage-accounts', 'users'),
@@ -141,31 +138,28 @@
                                     $item('Dashboard', 'dashboard.unit', 'chart'),
                                 ]],
                                 ['label' => 'Transaksi', 'items' => [
-                                    $item('Input Transaksi', 'unit.record-transaction', 'pencil'),
+                                    $item('Catat Pendapatan', 'unit.record-transaction', 'pencil'),
                                     $item('Kelola Pendapatan', 'unit.manage-prices', 'cash'),
                                     $item('Catat Pengeluaran', 'unit.record-expense', 'minus'),
-                                    $rekapPendapatan,
                                 ]],
-                                ['label' => 'Laporan', 'items' => [
-                                    $jurnalUmum,
-                                    $item('Laba Rugi', 'reports.profit-loss', 'chart'),
-                                    $item('Buku Besar', 'reports.general-ledger', 'book'),
-                                    $item('Neraca Saldo', 'reports.trial-balance', 'chart'),
-                                ]],
+                                ['label' => 'Pembukuan', 'items' => $pembukuanUnit],
                             ],
                         ],
                         $user->hasRole('pengawas') => ['Pengawas', [
                             ['label' => null, 'items' => [
                                 $item('Dashboard', 'pengawas.dashboard', 'chart'),
                             ]],
-                            ['label' => 'Laporan', 'items' => [
-                                $rekapPendapatan,
-                                ...$laporanLengkap,
-                            ]],
+                            ['label' => 'Pembukuan', 'items' => $pembukuan],
                             ['label' => 'Aset', 'items' => [$aset]],
                         ]],
                         default => [null, []],
                     };
+
+                    $sections = collect($sections)->map(function (array $section): array {
+                        $section['active'] = collect($section['items'])->contains(fn (array $entry): bool => $entry['active']);
+
+                        return $section;
+                    })->all();
                 @endphp
 
                 @if ($roleLabel)
@@ -176,10 +170,17 @@
 
                 @foreach ($sections as $section)
                     @if ($section['label'])
-                        <p
-                            class="mt-3 border-t border-zinc-100 px-3 pb-1 pt-3 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                            {{ $section['label'] }}
-                        </p>
+                        <div x-data="{ open: {{ $section['active'] ? 'true' : 'false' }} }" class="pt-2">
+                            <button type="button" @click="open = !open" :aria-expanded="open"
+                                class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 transition-colors hover:text-zinc-700">
+                                <span>{{ $section['label'] }}</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke-width="1.5" stroke="currentColor" class="size-4 shrink-0 transition-transform"
+                                    :class="open ? 'rotate-180' : ''" aria-hidden="true">
+                                    {!! $icons['chevron'] !!}
+                                </svg>
+                            </button>
+                            <div x-show="open" x-cloak class="mt-1 space-y-1">
                     @endif
 
                     @foreach ($section['items'] as $entry)
@@ -193,6 +194,11 @@
                             {{ $entry['label'] }}
                         </a>
                     @endforeach
+
+                    @if ($section['label'])
+                            </div>
+                        </div>
+                    @endif
                 @endforeach
 
             </nav>

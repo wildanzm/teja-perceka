@@ -569,7 +569,7 @@ class JournalTab extends Component
             return false;
         }
 
-        // BUMDes income transactions have their CRUD restricted to Input Transaksi menu
+        // BUMDes income transactions have their CRUD restricted to Catat Pendapatan menu
         if ($journal->business_unit_id === null && str_starts_with((string) $journal->voucher_number, 'DBM')) {
             return false;
         }
@@ -595,7 +595,7 @@ class JournalTab extends Component
         }
 
         if ($journal->business_unit_id === null && str_starts_with((string) $journal->voucher_number, 'DBM')) {
-            $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Transaksi pendapatan BUMDes hanya dapat dikelola melalui menu Input Transaksi.');
+            $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Transaksi pendapatan BUMDes hanya dapat dikelola melalui menu Catat Pendapatan.');
 
             return;
         }

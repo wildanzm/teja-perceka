@@ -15,9 +15,6 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class HistoryRecap extends Component
 {
-    #[Url]
-    public string $tab = 'revenue'; // 'revenue' or 'journal'
-
     public $unit_id = null;
 
     #[Url(as: 'periode')]
@@ -100,10 +97,6 @@ class HistoryRecap extends Component
         $this->semesterYear = (string) SafeDates::year($now->format('Y'));
         $this->semester = SafeDates::canOpenSemester2() ? '2' : '1';
         $this->year = (string) SafeDates::year($now->format('Y'));
-
-        if (! in_array($this->tab, ['revenue', 'journal'])) {
-            $this->tab = 'revenue';
-        }
     }
 
     /**
@@ -177,13 +170,6 @@ class HistoryRecap extends Component
         // No overrides needed
     }
 
-    public function updatedTab(): void
-    {
-        if (! in_array($this->tab, ['revenue', 'journal'])) {
-            $this->tab = 'revenue';
-        }
-    }
-
     public function render()
     {
         // Security Fallback: Ensure kepala_unit cannot manipulate unit_id state via browser
@@ -192,7 +178,6 @@ class HistoryRecap extends Component
             $this->unit_id = $user->business_unit_id;
         }
 
-        return view('livewire.transactions.history-recap')
-            ->title($this->tab === 'journal' ? 'Jurnal Umum' : 'Rekap Pendapatan');
+        return view('livewire.transactions.history-recap')->title('Rekap & Jurnal');
     }
 }

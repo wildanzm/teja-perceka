@@ -15,7 +15,6 @@ test('history recap defaults to the current period and the BUMDes scope', functi
 
     Livewire::test(HistoryRecap::class)
         ->assertOk()
-        ->assertSet('tab', 'revenue')
         ->assertSet('unit_id', 'bumdes')
         ->assertSet('month', '2026-09');
 });
@@ -29,10 +28,11 @@ test('unit heads are pinned to their own unit', function () {
         ->assertSet('unit_id', $unit->id);
 });
 
-test('an unknown tab falls back to revenue', function () {
+test('the revenue recap and the general journal share one page', function () {
     $this->actingAs(createUserWithRole('bendahara'));
 
     Livewire::test(HistoryRecap::class)
-        ->set('tab', 'invalid')
-        ->assertSet('tab', 'revenue');
+        ->assertSee('Rekap & Jurnal')
+        ->assertSee('Rekap Pendapatan')
+        ->assertSee('Jurnal Umum');
 });
