@@ -9,12 +9,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
-#[Title('Riwayat & Rekap')]
 class HistoryRecap extends Component
 {
     #[Url]
@@ -194,6 +192,7 @@ class HistoryRecap extends Component
             $this->unit_id = $user->business_unit_id;
         }
 
-        return view('livewire.transactions.history-recap');
+        return view('livewire.transactions.history-recap')
+            ->title($this->tab === 'journal' ? 'Jurnal Umum' : 'Rekap Pendapatan');
     }
 }

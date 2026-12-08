@@ -27,12 +27,17 @@
         'close' => ['M6 18 18 6M6 6l12 12'],
     ];
 
-    $makeItem = fn (string $label, string $routeName, string $icon) => [
-        'label' => $label,
-        'route' => $routeName,
-        'icon' => $icon,
-        'active' => request()->routeIs($routeName),
-    ];
+    $tab = request()->query('tab', 'revenue');
+
+    $makeItem = function (string $label, string $routeName, string $icon, ?string $tabFilter = null) use ($tab) {
+        return [
+            'label' => $label,
+            'route' => $routeName,
+            'query' => $tabFilter ? ['tab' => $tabFilter] : [],
+            'icon' => $icon,
+            'active' => request()->routeIs($routeName) && ($tabFilter === null || $tab === $tabFilter),
+        ];
+    };
 
     $makeGroup = function (string $key, string $label, string $icon, array $children) {
         $children = array_values(array_filter($children));
@@ -47,23 +52,36 @@
     };
 
     $beranda = $makeItem('Beranda', $dashboardRoute, 'home');
-    $riwayat = $makeItem('Riwayat', 'history-recap', 'history');
     $aset = $makeItem('Aset', 'assets.manage', 'archive');
+    $rekapPendapatan = $makeItem('Rekap Pendapatan', 'history-recap', 'history', 'revenue');
+    $jurnalUmum = $makeItem('Jurnal Umum', 'history-recap', 'book', 'journal');
 
     $transaksi = $makeGroup('transaksi', 'Transaksi', 'pencil', $user->hasRole('kepala_unit')
         ? [
             $makeItem('Input Transaksi', 'unit.record-transaction', 'pencil'),
             $makeItem('Kelola Pendapatan', 'unit.manage-prices', 'cash'),
             $makeItem('Catat Pengeluaran', 'unit.record-expense', 'minus'),
+            $rekapPendapatan,
         ]
         : [
             $makeItem('Input Transaksi', 'bumdes.record-transaction', 'pencil'),
             $makeItem('Catat Pengeluaran', 'expenses.record', 'minus'),
+            $rekapPendapatan,
         ]);
 
     $laporan = $makeGroup('laporan', 'Laporan', 'chart', [
+        $jurnalUmum,
         $makeItem('Laba Rugi', 'reports.profit-loss', 'chart'),
         $user->hasRole('kepala_unit') ? null : $makeItem('Alokasi Laba', 'reports.profit-allocation', 'chart'),
+        $makeItem('Buku Besar', 'reports.general-ledger', 'book'),
+        $makeItem('Neraca Saldo', 'reports.trial-balance', 'chart'),
+    ]);
+
+    $laporanBaca = $makeGroup('laporan', 'Laporan', 'chart', [
+        $rekapPendapatan,
+        $jurnalUmum,
+        $makeItem('Laba Rugi', 'reports.profit-loss', 'chart'),
+        $makeItem('Alokasi Laba', 'reports.profit-allocation', 'chart'),
         $makeItem('Buku Besar', 'reports.general-ledger', 'book'),
         $makeItem('Neraca Saldo', 'reports.trial-balance', 'chart'),
     ]);
@@ -76,17 +94,13 @@
         ],
         $user->hasRole('kepala_desa') => [
             $beranda,
-            $riwayat,
-            $laporan,
-            $makeGroup('lainnya', 'Lainnya', 'grid', [
-                $aset,
-                $makeItem('Hak Akses', 'kepala-desa.users', 'users'),
-            ]),
+            $laporanBaca,
+            $aset,
+            $makeItem('Hak Akses', 'kepala-desa.users', 'users'),
         ],
         $user->hasRole('direktur_bumdes') => [
             $beranda,
             $transaksi,
-            $riwayat,
             $laporan,
             $makeGroup('lainnya', 'Lainnya', 'grid', [
                 $aset,
@@ -96,20 +110,17 @@
         $user->hasRole('sekretaris'), $user->hasRole('bendahara') => [
             $beranda,
             $transaksi,
-            $riwayat,
             $laporan,
             $aset,
         ],
         $user->hasRole('kepala_unit') => [
             $beranda,
             $transaksi,
-            $riwayat,
             $laporan,
         ],
         $user->hasRole('pengawas') => [
             $beranda,
-            $riwayat,
-            $laporan,
+            $laporanBaca,
             $aset,
         ],
         default => [],
@@ -146,7 +157,7 @@
                             <span class="max-w-full truncate">{{ $entry['label'] }}</span>
                         </button>
                     @else
-                        <a href="{{ route($entry['route']) }}" wire:navigate
+                        <a href="{{ route($entry['route'], $entry['query']) }}" wire:navigate
                             @if ($entry['active']) aria-current="page" @endif
                             class="{{ $baseClass }} {{ $stateClass }}">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
@@ -181,7 +192,7 @@
                     class="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-zinc-200 bg-white shadow-[0_-8px_32px_-8px_rgba(0,0,0,0.2)]">
                     <div class="mx-auto mt-2.5 h-1 w-10 rounded-full bg-zinc-300" aria-hidden="true"></div>
 
-                    <div class="px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+                    <div class="max-h-[80vh] overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
                         <div class="mb-2 flex items-center justify-between">
                             <p class="text-sm font-semibold text-zinc-900">{{ $entry['label'] }}</p>
                             <button type="button" @click="open = null" aria-label="Tutup menu"
@@ -197,7 +208,7 @@
 
                         <div class="flex flex-col gap-1">
                             @foreach ($entry['children'] as $child)
-                                <a href="{{ route($child['route']) }}" wire:navigate
+                                <a href="{{ route($child['route'], $child['query']) }}" wire:navigate
                                     @if ($child['active']) aria-current="page" @endif
                                     class="flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150 {{ $child['active'] ? 'font-semibold text-brand-700' : 'font-medium text-zinc-700 hover:text-brand-700' }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"

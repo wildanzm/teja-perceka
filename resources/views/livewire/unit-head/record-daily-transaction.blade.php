@@ -97,11 +97,11 @@
                 <p class="text-zinc-500 mb-6 max-w-md">
                     Anda sudah mengisi transaksi untuk {{ $isWeekly ? 'minggu' : 'tanggal' }} ini
                     ({{ \App\Support\SafeDates::day($transactionDate)->translatedFormat('d F Y') }}).
-                    Silakan cek halaman Riwayat & Rekap untuk melihat atau mengubah detailnya.
+                    Silakan cek halaman Rekap Pendapatan untuk melihat atau mengubah detailnya.
                 </p>
                 <flux:button variant="primary" :href="route('unit.transaction-history')" wire:navigate
                     icon="document-chart-bar">
-                    Lihat Riwayat & Rekap
+                    Lihat Rekap Pendapatan
                 </flux:button>
             </div>
         @else
@@ -268,7 +268,7 @@
                     <flux:heading size="lg">Input Ganda Ditolak</flux:heading>
                     <flux:subheading class="mt-2 text-zinc-500">
                         Data transaksi untuk periode/tanggal ini sudah pernah diinput.<br>
-                        Sistem memblokir input ganda. Silakan edit data yang sudah ada di Riwayat & Rekap.
+                        Sistem memblokir input ganda. Silakan edit data yang sudah ada di Rekap Pendapatan.
                     </flux:subheading>
                 </div>
             </div>

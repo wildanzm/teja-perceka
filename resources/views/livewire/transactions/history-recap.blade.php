@@ -1,6 +1,10 @@
 <div class="flex h-full w-full flex-col gap-4 sm:gap-6 max-w-full mx-auto pb-10 min-w-0">
 
-    <x-page-header title="Riwayat & Rekap" description="Rincian pendapatan operasional dan history jurnal transaksi." />
+    <x-page-header
+        :title="$tab === 'journal' ? 'Jurnal Umum' : 'Rekap Pendapatan'"
+        :description="$tab === 'journal'
+            ? 'Seluruh jurnal transaksi beserta akun debit dan kreditnya.'
+            : 'Rincian pendapatan operasional beserta rekap per periode.'" />
 
     {{-- Filter section --}}
     <div class="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col gap-5">
