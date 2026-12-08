@@ -59,7 +59,7 @@
                         ];
                     };
 
-                    $rekapPendapatan = $item('Rekap Pendapatan', 'history-recap', 'history');
+                    $rekapTransaksi = $item('Rekap Transaksi', 'history-recap', 'history');
                     $jurnalUmum = $item('Jurnal Umum', 'journal.index', 'book');
 
                     $pembukuan = [
@@ -70,7 +70,7 @@
                         $item('Neraca Saldo', 'reports.trial-balance', 'chart'),
                     ];
 
-                    $pembukuanBaca = [$rekapPendapatan, ...$pembukuan];
+                    $pembukuanBaca = [$rekapTransaksi, ...$pembukuan];
 
                     $pembukuanUnit = [
                         $jurnalUmum,
@@ -108,7 +108,7 @@
                             ['label' => 'Transaksi', 'items' => [
                                 $item('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
                                 $item('Catat Pengeluaran', 'expenses.record', 'minus'),
-                                $rekapPendapatan,
+                                $rekapTransaksi,
                             ]],
                             ['label' => 'Pembukuan', 'items' => $pembukuan],
                             ['label' => 'Aset', 'items' => [$aset]],
@@ -120,7 +120,7 @@
                             ['label' => 'Transaksi', 'items' => [
                                 $item('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
                                 $item('Catat Pengeluaran', 'expenses.record', 'minus'),
-                                $rekapPendapatan,
+                                $rekapTransaksi,
                             ]],
                             ['label' => 'Pembukuan', 'items' => $pembukuan],
                             ['label' => 'Aset', 'items' => [$aset]],
@@ -132,7 +132,7 @@
                             ['label' => 'Transaksi', 'items' => [
                                 $item('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
                                 $item('Catat Pengeluaran', 'expenses.record', 'minus'),
-                                $rekapPendapatan,
+                                $rekapTransaksi,
                             ]],
                             ['label' => 'Pembukuan', 'items' => $pembukuan],
                             ['label' => 'Aset & Akun', 'items' => [
@@ -150,7 +150,7 @@
                                     $item('Catat Pendapatan', 'unit.record-transaction', 'pencil'),
                                     $item('Kelola Pendapatan', 'unit.manage-prices', 'cash'),
                                     $item('Catat Pengeluaran', 'unit.record-expense', 'minus'),
-                                    $rekapPendapatan,
+                                    $rekapTransaksi,
                                 ]],
                                 ['label' => 'Pembukuan', 'items' => $pembukuanUnit],
                             ],

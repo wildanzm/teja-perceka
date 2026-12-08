@@ -34,7 +34,7 @@ test('the revenue recap and the general journal are separate pages', function ()
 
     $this->get(route('history-recap'))
         ->assertOk()
-        ->assertSee('Rekap Pendapatan')
+        ->assertSee('Rekap Transaksi')
         ->assertDontSee('Cari Transaksi');
 
     $this->get(route('journal.index'))

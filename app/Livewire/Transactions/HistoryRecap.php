@@ -184,6 +184,6 @@ class HistoryRecap extends Component
         }
 
         return view('livewire.transactions.history-recap')
-            ->title($this->view === 'journal' ? 'Jurnal Umum' : 'Rekap Pendapatan');
+            ->title($this->view === 'journal' ? 'Jurnal Umum' : 'Rekap Transaksi');
     }
 }

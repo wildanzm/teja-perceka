@@ -5,7 +5,7 @@
             <x-slot:actions>
                 <flux:button variant="primary" :href="route('unit.transaction-history')" wire:navigate
                     class="w-full sm:w-auto shrink-0" icon="document-chart-bar">
-                    Rekap Pendapatan
+                    Rekap Transaksi
                 </flux:button>
             </x-slot:actions>
         </x-page-header>

@@ -1,12 +1,12 @@
 <div class="flex h-full w-full flex-col gap-4 sm:gap-6 max-w-full mx-auto pb-10 min-w-0">
 
     <x-page-header
-        :title="$view === 'journal' ? 'Jurnal Umum' : 'Rekap Pendapatan'"
+        :title="$view === 'journal' ? 'Jurnal Umum' : 'Rekap Transaksi'"
         :description="$view === 'journal'
             ? 'Seluruh jurnal transaksi beserta akun debit dan kreditnya.'
-            : 'Rincian pendapatan operasional pada periode terpilih.'" />
+            : 'Rincian transaksi pendapatan operasional pada periode terpilih.'" />
 
-    {{-- Filter periode: satu set kontrol untuk kedua bagian halaman. --}}
+    {{-- Filter: satu kartu untuk periode dan kontrol jurnal. --}}
     <div class="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col gap-5">
 
         {{-- One row on desktop, matching the report pages; below md the controls stack.
@@ -106,14 +106,12 @@
                 @endif
             </div>
         </div>
-    </div>
 
-    @if ($view === 'journal')
-        {{-- Urutkan holds the longest value ("Tanggal · Terlama"): 127px of text plus
-             28px padding and the native arrow need ~185px, so the column is
-             allowed to grow past min-w-40 before the row wraps. --}}
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col gap-4">
-            <div class="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end md:gap-x-3 md:gap-y-4">
+        @if ($view === 'journal')
+            {{-- Urutkan holds the longest value ("Tanggal · Terlama"): 127px of text plus
+                 28px padding and the native arrow need ~185px, so the column is
+                 allowed to grow past min-w-40 before the row wraps. --}}
+            <div class="flex flex-col gap-4 border-t border-zinc-100 pt-5 md:flex-row md:flex-wrap md:items-end md:gap-x-3 md:gap-y-4">
                 <div class="flex w-full min-w-0 flex-col gap-1.5 md:w-auto md:flex-1 md:min-w-48 md:max-w-56">
                     <label class="text-sm font-medium text-zinc-700">Urutkan</label>
                     <select wire:model.live.debounce.250ms="sortOption"
@@ -152,8 +150,10 @@
                     >
                 </div>
             </div>
-        </div>
+        @endif
+    </div>
 
+    @if ($view === 'journal')
         <livewire:transactions.journal-tab
             :unitId="$unit_id"
             :mode="$mode"
@@ -179,7 +179,7 @@
             :semester="$semester"
             :semesterYear="$semesterYear"
             :year="$year"
-            wire:key="rekap-pendapatan-{{ $unit_id }}-{{ $mode }}-{{ $transactionDate }}-{{ $week }}-{{ $month }}-{{ $semester }}-{{ $semesterYear }}-{{ $year }}"
+            wire:key="rekap-transaksi-{{ $unit_id }}-{{ $mode }}-{{ $transactionDate }}-{{ $week }}-{{ $month }}-{{ $semester }}-{{ $semesterYear }}-{{ $year }}"
         />
     @endif
 

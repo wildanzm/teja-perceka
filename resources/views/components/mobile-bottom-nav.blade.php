@@ -48,7 +48,7 @@
 
     $beranda = $makeItem('Beranda', $dashboardRoute, 'home');
     $aset = $makeItem('Aset', 'assets.manage', 'archive');
-    $rekapPendapatan = $makeItem('Rekap Pendapatan', 'history-recap', 'history');
+    $rekapTransaksi = $makeItem('Rekap Transaksi', 'history-recap', 'history');
     $jurnalUmum = $makeItem('Jurnal Umum', 'journal.index', 'book');
 
     $transaksi = $makeGroup('transaksi', 'Transaksi', 'pencil', $user->hasRole('kepala_unit')
@@ -56,12 +56,12 @@
             $makeItem('Catat Pendapatan', 'unit.record-transaction', 'pencil'),
             $makeItem('Kelola Pendapatan', 'unit.manage-prices', 'cash'),
             $makeItem('Catat Pengeluaran', 'unit.record-expense', 'minus'),
-            $rekapPendapatan,
+            $rekapTransaksi,
         ]
         : [
             $makeItem('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
             $makeItem('Catat Pengeluaran', 'expenses.record', 'minus'),
-            $rekapPendapatan,
+            $rekapTransaksi,
         ]);
 
     $pembukuan = $makeGroup('pembukuan', 'Pembukuan', 'chart', [
@@ -73,7 +73,7 @@
     ]);
 
     $pembukuanBaca = $makeGroup('pembukuan', 'Pembukuan', 'chart', [
-        $rekapPendapatan,
+        $rekapTransaksi,
         $jurnalUmum,
         $makeItem('Laba Rugi', 'reports.profit-loss', 'chart'),
         $makeItem('Alokasi Laba', 'reports.profit-allocation', 'chart'),
