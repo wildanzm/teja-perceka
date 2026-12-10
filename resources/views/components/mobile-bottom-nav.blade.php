@@ -132,7 +132,7 @@
 
                 @foreach ($slots as $entry)
                     @php
-                        $baseClass = 'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] leading-none transition-colors duration-200';
+                        $baseClass = 'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] leading-4 transition-colors duration-200';
                         $stateClass = $entry['active']
                             ? 'font-semibold text-brand-700'
                             : 'font-medium text-zinc-600 hover:text-brand-700';
