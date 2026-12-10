@@ -88,11 +88,10 @@
                                         <form method="POST" action="{{ route('impersonate.start', $user) }}" class="inline-block">
                                             @csrf
                                             <button type="submit" title="Penyamaran (Impersonate)"
-                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs rounded-xl shadow-sm transition-all active:scale-95">
-                                                <svg class="size-3.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
+                                                class="inline-flex items-center justify-center size-7 rounded-lg text-brand-600 bg-brand-50 hover:bg-brand-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-4">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M6 10l1.05-3.6A1 1 0 0 1 8.01 5.7h7.98a1 1 0 0 1 .96.7L18 10M5 15.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0M14 15.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0M10 15.5h4" />
                                                 </svg>
-                                                <span class="hidden xl:inline">Impersonate</span>
                                             </button>
                                         </form>
                                     @endif
@@ -179,12 +178,11 @@
                     @if(Auth::id() !== $user->id)
                         <form method="POST" action="{{ route('impersonate.start', $user) }}" class="inline-block shrink-0">
                             @csrf
-                            <button type="submit"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs rounded-xl shadow-sm transition-all active:scale-95">
-                                <svg class="size-3.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
+                            <button type="submit" title="Penyamaran (Impersonate)"
+                                class="inline-flex items-center justify-center size-7 rounded-lg text-brand-600 bg-brand-50 hover:bg-brand-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M6 10l1.05-3.6A1 1 0 0 1 8.01 5.7h7.98a1 1 0 0 1 .96.7L18 10M5 15.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0M14 15.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0M10 15.5h4" />
                                 </svg>
-                                <span>Impersonate</span>
                             </button>
                         </form>
                     @else
