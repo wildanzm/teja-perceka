@@ -158,7 +158,7 @@
     </div>
 
     @if ($view === 'journal')
-        <livewire:transactions.journal-tab
+        <livewire:transactions.journal
             :unitId="$unit_id"
             :mode="$mode"
             :transactionDate="$transactionDate"
@@ -174,7 +174,7 @@
             wire:key="jurnal-umum-{{ $unit_id }}-{{ $mode }}-{{ $transactionDate }}-{{ $week }}-{{ $month }}-{{ $semester }}-{{ $semesterYear }}-{{ $year }}-{{ $sortField }}-{{ $sortDirection }}-{{ $viewMode }}"
         />
     @else
-        <livewire:transactions.revenue-tab
+        <livewire:transactions.revenue
             :unitId="$unit_id"
             :mode="$mode"
             :transactionDate="$transactionDate"

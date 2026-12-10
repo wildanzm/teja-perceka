@@ -1,7 +1,7 @@
 <?php
 
-use App\Livewire\Transactions\JournalTab;
-use App\Livewire\Transactions\RevenueTab;
+use App\Livewire\Transactions\Journal;
+use App\Livewire\Transactions\Revenue;
 use App\Models\BusinessUnit;
 use App\Models\JournalEntry;
 use Livewire\Livewire;
@@ -14,8 +14,8 @@ beforeEach(function () {
 test('unit heads without an assigned unit cannot resolve report scopes', function () {
     $this->actingAs(createUserWithRole('kepala_unit'));
 
-    Livewire::test(JournalTab::class)->assertForbidden();
-    Livewire::test(RevenueTab::class)->assertForbidden();
+    Livewire::test(Journal::class)->assertForbidden();
+    Livewire::test(Revenue::class)->assertForbidden();
 });
 
 test('unit heads only see journals belonging to their own unit', function () {
@@ -35,7 +35,7 @@ test('unit heads only see journals belonging to their own unit', function () {
 
     $this->actingAs(createUserWithRole('kepala_unit', $own));
 
-    $vouchers = Livewire::test(JournalTab::class, [
+    $vouchers = Livewire::test(Journal::class, [
         'unitId' => $own->id,
         'mode' => 'monthly',
         'month' => '2026-09',
@@ -63,7 +63,7 @@ test('search filters journals by account code', function () {
         'account_id' => $this->accounts['hpp']->id,
     ]);
 
-    $vouchers = Livewire::test(JournalTab::class, [
+    $vouchers = Livewire::test(Journal::class, [
         'mode' => 'monthly',
         'month' => '2026-09',
         'search' => $this->accounts['hpp']->code,
@@ -93,7 +93,7 @@ test('deleting a voucher renumbers the remaining journals in the month', functio
 
     $first = JournalEntry::where('voucher_number', 'KBM001')->firstOrFail();
 
-    Livewire::test(JournalTab::class, ['mode' => 'monthly', 'month' => '2026-09'])
+    Livewire::test(Journal::class, ['mode' => 'monthly', 'month' => '2026-09'])
         ->call('confirmDelete', $first->id)
         ->call('executeDelete')
         ->assertSet('showDeleteModal', false);
@@ -111,7 +111,7 @@ test('read-only roles cannot delete journals', function () {
         'account_id' => $this->accounts['expense']->id,
     ]);
 
-    Livewire::test(JournalTab::class, ['mode' => 'monthly', 'month' => '2026-09'])
+    Livewire::test(Journal::class, ['mode' => 'monthly', 'month' => '2026-09'])
         ->call('confirmDelete', $entry->id)
         ->call('executeDelete')
         ->assertForbidden();
@@ -122,7 +122,7 @@ test('read-only roles cannot delete journals', function () {
 test('read-only roles cannot export journal pdf', function (string $role) {
     $this->actingAs(createUserWithRole($role));
 
-    Livewire::test(JournalTab::class, ['mode' => 'monthly', 'month' => '2026-09'])
+    Livewire::test(Journal::class, ['mode' => 'monthly', 'month' => '2026-09'])
         ->assertSet('canExportPdf', false)
         ->assertDontSee(route('history-recap.journal-preview', absolute: false));
 })->with(['pengawas', 'kepala_desa']);
@@ -131,7 +131,7 @@ test('operational roles can export journal pdf in reporting modes', function (st
     $unit = $role === 'kepala_unit' ? BusinessUnit::where('code', 'SC')->firstOrFail() : null;
     $this->actingAs(createUserWithRole($role, $unit));
 
-    Livewire::test(JournalTab::class, [
+    Livewire::test(Journal::class, [
         'unitId' => $unit?->id,
         'mode' => 'monthly',
         'month' => '2026-09',
@@ -143,7 +143,7 @@ test('an unknown mode is normalized without mutating the reactive prop', functio
 
     // The props are #[Reactive], so writing to them from this component throws
     // "Cannot mutate reactive prop" and locks the parent's filter card up.
-    Livewire::test(JournalTab::class, [
+    Livewire::test(Journal::class, [
         'unitId' => 'bumdes',
         'mode' => 'bogus',
         'month' => '2026-09',
@@ -157,7 +157,7 @@ test('a unit head stays scoped to their own unit without mutating the reactive p
 
     $this->actingAs(createUserWithRole('kepala_unit', $unit));
 
-    Livewire::test(JournalTab::class, [
+    Livewire::test(Journal::class, [
         'unitId' => 'all',
         'mode' => 'monthly',
         'month' => '2026-09',

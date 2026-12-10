@@ -77,7 +77,7 @@
                     id="transaction_date"
                     property="transactionDate"
                     :seed="$transactionDate"
-                    label="Tanggal Input"
+                    label="Tanggal"
                     max-today
                     live
                     :error="$errors->first('transactionDate')"

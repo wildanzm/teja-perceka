@@ -21,7 +21,7 @@ use Livewire\Component;
 use Livewire\Features\SupportPagination\WithoutUrlPagination;
 use Livewire\WithPagination;
 
-class JournalTab extends Component
+class Journal extends Component
 {
     use WithoutUrlPagination, WithPagination;
 
@@ -80,7 +80,7 @@ class JournalTab extends Component
 
     public function mount(): void
     {
-        // Filter change remounts this tab via wire:key, but the page number
+        // Filter change remounts this list via wire:key, but the page number
         // lingers in the query string (?page=3)  -  always start from page 1.
         $this->resetPage();
     }
@@ -761,7 +761,7 @@ class JournalTab extends Component
         // Reactive props are owned by the parent and may not be written to here
         // (Livewire throws "Cannot mutate reactive prop" on dehydrate), so the
         // view receives normalized values while the props stay untouched.
-        return view('livewire.transactions.journal-tab', [
+        return view('livewire.transactions.journal', [
             'mode' => $this->resolvedMode(),
             'unitId' => $this->resolvedUnitId(),
         ]);

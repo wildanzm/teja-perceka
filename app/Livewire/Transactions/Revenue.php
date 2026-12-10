@@ -15,7 +15,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Reactive;
 use Livewire\Component;
 
-class RevenueTab extends Component
+class Revenue extends Component
 {
     #[Reactive]
     public $unitId = null;
@@ -365,7 +365,7 @@ class RevenueTab extends Component
     {
         // The view reads the resolved values, not the raw reactive props, so a
         // stray value from the parent cannot leak into what is displayed.
-        return view('livewire.transactions.revenue-tab', [
+        return view('livewire.transactions.revenue', [
             'mode' => $this->resolvedMode(),
             'unitId' => $this->resolvedUnitId(),
         ]);

@@ -6,7 +6,7 @@ use App\Livewire\ProfitLoss\ProfitAllocation;
 use App\Livewire\ProfitLoss\ProfitLoss;
 use App\Livewire\Reports\GeneralLedger;
 use App\Livewire\Reports\TrialBalance;
-use App\Livewire\Transactions\JournalTab;
+use App\Livewire\Transactions\Journal;
 use App\Support\SafeDates;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -168,27 +168,27 @@ class ReportPreviewController extends Controller
             'mode' => ['required', 'in:monthly,semester,yearly'],
         ]);
 
-        $tab = new JournalTab;
-        // Same unit lock as JournalTab::render(); a unit head without an
+        $journal = new Journal;
+        // Same unit lock as Journal::render(); a unit head without an
         // assigned unit gets 403 via resolveUnit instead of unscoped rows.
-        $tab->unitId = $this->resolveUnit($validated, $user);
-        $tab->mode = $validated['mode'];
+        $journal->unitId = $this->resolveUnit($validated, $user);
+        $journal->mode = $validated['mode'];
         // Re-clamp each period input so the export cannot describe a future
         // day/week/month/semester/year even if the query string said otherwise.
-        $tab->transactionDate = isset($validated['date']) ? SafeDates::day($validated['date'])->format('Y-m-d') : '';
-        $tab->week = isset($validated['week']) ? SafeDates::week($validated['week'])->format('Y-m-d') : '';
-        $tab->month = isset($validated['month']) ? SafeDates::month($validated['month'])->format('Y-m') : '';
-        $tab->semesterYear = (string) SafeDates::year($validated['semester_year'] ?? null);
-        $tab->semester = SafeDates::semester($validated['semester'] ?? null, $tab->semesterYear);
-        $tab->year = (string) SafeDates::year($validated['year'] ?? null);
-        $tab->sortField = $validated['sort'] ?? 'transaction_date';
-        $tab->sortDirection = $validated['dir'] ?? 'asc';
-        $tab->viewMode = $validated['view'] ?? 'detailed';
+        $journal->transactionDate = isset($validated['date']) ? SafeDates::day($validated['date'])->format('Y-m-d') : '';
+        $journal->week = isset($validated['week']) ? SafeDates::week($validated['week'])->format('Y-m-d') : '';
+        $journal->month = isset($validated['month']) ? SafeDates::month($validated['month'])->format('Y-m') : '';
+        $journal->semesterYear = (string) SafeDates::year($validated['semester_year'] ?? null);
+        $journal->semester = SafeDates::semester($validated['semester'] ?? null, $journal->semesterYear);
+        $journal->year = (string) SafeDates::year($validated['year'] ?? null);
+        $journal->sortField = $validated['sort'] ?? 'transaction_date';
+        $journal->sortDirection = $validated['dir'] ?? 'asc';
+        $journal->viewMode = $validated['view'] ?? 'detailed';
 
         // Widen the execution window for large period exports.
         set_time_limit(120);
 
-        [$pdf, $filename] = $tab->buildReportPdf();
+        [$pdf, $filename] = $journal->buildReportPdf();
 
         return $pdf->stream($filename);
     }

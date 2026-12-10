@@ -1,6 +1,6 @@
 <?php
 
-use App\Livewire\Transactions\RevenueTab;
+use App\Livewire\Transactions\Revenue;
 use App\Models\BusinessUnit;
 use App\Models\CategoryPriceHistory;
 use App\Models\DailyTransaction;
@@ -39,7 +39,7 @@ test('category rows aggregate item quantities across the selected period', funct
         'subtotal' => 30_000,
     ]);
 
-    $rows = Livewire::test(RevenueTab::class, [
+    $rows = Livewire::test(Revenue::class, [
         'unitId' => $unit->id,
         'mode' => 'monthly',
         'month' => '2026-09',
@@ -60,7 +60,7 @@ test('the BUMDes scope reports journal totals instead of category rows', functio
         'account_id' => $accounts['expense']->id,
     ]);
 
-    $data = Livewire::test(RevenueTab::class, [
+    $data = Livewire::test(Revenue::class, [
         'unitId' => 'bumdes',
         'mode' => 'monthly',
         'month' => '2026-09',
@@ -75,7 +75,7 @@ test('an unknown mode is normalized without mutating the reactive prop', functio
     // The props are #[Reactive], so writing to them from this component throws
     // "Cannot mutate reactive prop" and locks the parent's filter card up.
     // An unknown mode falls back to 'daily', which is the resolved label shown.
-    Livewire::test(RevenueTab::class, [
+    Livewire::test(Revenue::class, [
         'unitId' => 'bumdes',
         'mode' => 'bogus',
         'month' => '2026-09',
@@ -90,7 +90,7 @@ test('a unit head stays scoped to their own unit without mutating the reactive p
 
     $this->actingAs(createUserWithRole('kepala_unit', $unit));
 
-    Livewire::test(RevenueTab::class, [
+    Livewire::test(Revenue::class, [
         'unitId' => 'all',
         'mode' => 'monthly',
         'month' => '2026-09',

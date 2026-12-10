@@ -180,8 +180,22 @@
 
                 @foreach ($sections as $section)
                     @if ($section['label'])
-                        <div x-data="{ open: {{ $section['active'] ? 'true' : 'false' }} }" class="pt-2">
-                            <button type="button" @click="open = !open" :aria-expanded="open"
+                        <div x-data="{
+                                open: {{ $section['active'] ? 'true' : 'false' }},
+                                init() {
+                                    const saved = JSON.parse(localStorage.getItem('sidebar-groups') || '{}');
+                                    if (!{{ $section['active'] ? 'true' : 'false' }} && typeof saved[@js($section['label'])] === 'boolean') {
+                                        this.open = saved[@js($section['label'])];
+                                    }
+                                },
+                                toggle() {
+                                    this.open = !this.open;
+                                    const saved = JSON.parse(localStorage.getItem('sidebar-groups') || '{}');
+                                    saved[@js($section['label'])] = this.open;
+                                    localStorage.setItem('sidebar-groups', JSON.stringify(saved));
+                                },
+                            }" class="pt-2">
+                            <button type="button" @click="toggle()" :aria-expanded="open"
                                 class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 transition-colors hover:text-zinc-700">
                                 <span>{{ $section['label'] }}</span>
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
@@ -214,8 +228,9 @@
             </nav>
 
             <!-- Sidebar bottom user menu -->
-            <div class="border-t border-zinc-100 p-3" x-data="{ menuOpen: false }" @click.outside="menuOpen = false">
-                <button @click="menuOpen = !menuOpen"
+            <div class="relative border-t border-zinc-100 p-3" x-data="{ menuOpen: false }" @click.outside="menuOpen = false"
+                @keydown.escape.window="menuOpen = false">
+                <button @click="menuOpen = !menuOpen" :aria-expanded="menuOpen" aria-haspopup="menu"
                     class="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-zinc-100 transition-colors">
                     <div
                         class="size-8 rounded-full bg-brand-200 flex items-center justify-center text-brand-800 font-semibold text-sm shrink-0 uppercase">
@@ -232,10 +247,10 @@
                     </svg>
                 </button>
 
-                <!-- Dropdown menu -->
-                <div x-show="menuOpen" x-transition
-                    class="mt-1 bg-white border border-zinc-200 rounded-xl shadow-lg overflow-hidden">
-                    <a href="{{ route('profile.edit') }}" wire:navigate
+                <!-- Dropdown menu: floats above the trigger so the sidebar layout never shifts -->
+                <div x-show="menuOpen" x-cloak x-transition role="menu"
+                    class="absolute bottom-full left-3 right-3 mb-1 z-50 bg-white border border-zinc-200 rounded-xl shadow-lg overflow-hidden">
+                    <a href="{{ route('profile.edit') }}" wire:navigate role="menuitem"
                         class="flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-700 hover:bg-zinc-50 transition-colors">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                             stroke-width="1.5" stroke="currentColor" class="size-4 text-zinc-400">
