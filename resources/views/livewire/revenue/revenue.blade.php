@@ -61,6 +61,7 @@
                             id="rev-week-picker"
                             property="week"
                             :seed="$week"
+                            mode="week"
                             label="Pilih Minggu"
                             max-today
                             live />

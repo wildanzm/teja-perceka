@@ -12,12 +12,6 @@ class Dashboard extends Component
 
     public string $period = 'bulanan';
 
-    public function updatedPeriod(): void
-    {
-        $this->period = $this->normalizeDashboardPeriod($this->period);
-        $this->refreshDashboardChart($this->period);
-    }
-
     public function render(): View
     {
         return view('livewire.bumdes-director.dashboard', $this->dashboardViewData($this->period))

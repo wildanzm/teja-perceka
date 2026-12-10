@@ -240,26 +240,83 @@ function syncMonthSelectState(fp) {
 
 window.lfvMountDatePicker = function (input, field, initialValue, options, onChange) {
     const isMonth = options.mode === 'month';
+    const isWeek = options.mode === 'week';
     const valueFormat = isMonth ? 'Y-m' : 'Y-m-d';
     const maxToday = options.maxToday !== false;
     const startValue = maxToday ? clampToToday(initialValue, isMonth) : initialValue;
 
+    // Monday-first week start, matching the server's week range.
+    const weekStartOf = (date) => {
+        const start = new Date(date);
+        start.setHours(0, 0, 0, 0);
+        start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+
+        return start;
+    };
+
+    // A week block always spans its full Monday–Sunday, even when the tail is
+    // still in the future and therefore not pickable.
+    const weekEndOf = (start) => {
+        const end = new Date(start);
+        end.setDate(end.getDate() + 6);
+
+        return end;
+    };
+
+    // flatpickr joins range labels with the locale separator, not the config one.
+    const locale = isWeek
+        ? Object.assign({}, window.flatpickrIndonesian, { rangeSeparator: ' – ' })
+        : window.flatpickrIndonesian;
+
     const config = {
-        locale: window.flatpickrIndonesian,
+        locale,
         altInput: true,
         positionElement: field.querySelector('button[id$="-button"]') || input,
-        altFormat: isMonth ? 'F Y' : 'd F Y',
+        altFormat: isMonth ? 'F Y' : isWeek ? 'd M Y' : 'd F Y',
         disableMobile: true,
         dateFormat: valueFormat,
+        mode: isWeek ? 'range' : 'single',
+        // Programmatic week blocks may end past maxDate; user clicks still can't.
+        allowInvalidPreload: isWeek,
         // Keep the header as plain centred text: the native month dropdown cannot
         // follow the app's panel design, and the arrows already switch months.
         monthSelectorType: 'static',
-        onChange: (selectedDates) => {
-            onChange(
-                selectedDates.length > 0
-                    ? window.flatpickr.formatDate(selectedDates[0], valueFormat)
-                    : ''
-            );
+        onChange: (selectedDates, _dateStr, instance) => {
+            if (selectedDates.length === 0) {
+                onChange('');
+                return;
+            }
+
+            let picked = selectedDates[0];
+
+            if (isWeek) {
+                picked = weekStartOf(picked);
+                // Select the whole week so the calendar shows the block that the
+                // filter reports, then hand only its Monday to Livewire.
+                instance.setDate([picked, weekEndOf(picked)], false, valueFormat);
+                instance.close();
+                // setDate skips onValueUpdate, so refresh the button label here
+                // instead of leaving the clicked day on screen.
+                const label = field.querySelector('[data-date-value]');
+                if (label && instance.altInput) {
+                    label.textContent = instance.altInput.value;
+                }
+            }
+
+            onChange(window.flatpickr.formatDate(picked, valueFormat));
+        },
+        onDayCreate: (_dateObj, _dateStr, instance, dayEl) => {
+            if (! isWeek || ! dayEl.dateObj) return;
+            const [start, end] = instance.selectedDates;
+            if (! start || ! end) return;
+            // flatpickr skips the range classes on disabled days, so the future
+            // tail of the running week needs them added by hand.
+            const time = dayEl.dateObj.getTime();
+            if (time === start.getTime()) dayEl.classList.add('startRange');
+            if (time === end.getTime()) dayEl.classList.add('endRange');
+            if (time >= start.getTime() && time <= end.getTime()) {
+                dayEl.classList.add('inRange');
+            }
         },
     };
 
@@ -300,7 +357,12 @@ window.lfvMountDatePicker = function (input, field, initialValue, options, onCha
     });
 
     if (startValue) {
-        fp.setDate(startValue, false, valueFormat);
+        if (isWeek) {
+            const start = fp.parseDate(startValue, valueFormat);
+            fp.setDate([start, weekEndOf(start)], false, valueFormat);
+        } else {
+            fp.setDate(startValue, false, valueFormat);
+        }
     }
 
     if (isMonth && maxToday) {

@@ -57,6 +57,7 @@
                         id="hr-week"
                         property="week"
                         :seed="$week"
+                        mode="week"
                         label="Pilih Minggu"
                         max-today
                         live />

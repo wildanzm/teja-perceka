@@ -58,10 +58,9 @@ class Dashboard extends Component
         }
     }
 
-    public function updatedPeriod(): void
+    protected function dashboardUnitId(): ?int
     {
-        $this->period = $this->normalizeDashboardPeriod($this->period);
-        $this->refreshDashboardChart($this->period, $this->unitId);
+        return $this->unitId;
     }
 
     public function render(): View

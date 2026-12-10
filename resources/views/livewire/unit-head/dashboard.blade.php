@@ -32,7 +32,7 @@
         </div>
     @endif
 
-    <x-dashboard-period-filter :period="$period" :periodLabel="$periodLabel" :periodRange="$periodRange" />
+    @include('partials.dashboard-period-filter')
 
     {{-- Recap cards --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5" wire:loading.remove.grid wire:target="period">

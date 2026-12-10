@@ -299,6 +299,61 @@ span.flatpickr-weekday {
     font-weight: 500;
 }
 
+/* Week block: one continuous primary band from Monday to Sunday, including the
+   disabled tail of the running week, so it reads like any other week. */
+.flatpickr-calendar .flatpickr-day.inRange {
+    background: var(--color-brand-100);
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--color-brand-800);
+}
+
+.flatpickr-calendar .flatpickr-day.inRange:hover,
+.flatpickr-calendar .flatpickr-day.inRange:focus {
+    background: var(--color-brand-200);
+    color: var(--color-brand-900);
+}
+
+.flatpickr-calendar .flatpickr-day.startRange,
+.flatpickr-calendar .flatpickr-day.endRange,
+.flatpickr-calendar .flatpickr-day.startRange:hover,
+.flatpickr-calendar .flatpickr-day.endRange:hover,
+.flatpickr-calendar .flatpickr-day.startRange:focus,
+.flatpickr-calendar .flatpickr-day.endRange:focus {
+    background: var(--color-brand-600);
+    border-color: var(--color-brand-600);
+    box-shadow: none;
+    color: #fff;
+}
+
+.flatpickr-calendar .flatpickr-day.startRange {
+    border-radius: 0.5rem 0 0 0.5rem;
+}
+
+.flatpickr-calendar .flatpickr-day.endRange {
+    border-radius: 0 0.5rem 0.5rem 0;
+}
+
+/* A one-day block still gets all four rounded corners. */
+.flatpickr-calendar .flatpickr-day.startRange.endRange {
+    border-radius: 0.5rem;
+}
+
+/* Days disabled inside a block keep the block colour instead of fading out. */
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled.inRange {
+    background: var(--color-brand-100);
+    border-color: transparent;
+    color: var(--color-brand-800);
+}
+
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled.startRange,
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled.endRange {
+    background: var(--color-brand-600);
+    border-color: var(--color-brand-600);
+    box-shadow: none;
+    color: #fff;
+}
+
 .flatpickr-day.prevMonthDay,
 .flatpickr-day.nextMonthDay {
     color: var(--color-zinc-300);

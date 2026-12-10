@@ -3,10 +3,46 @@
 namespace App\Traits;
 
 use App\Models\JournalEntry;
+use App\Support\SafeDates;
 use Illuminate\Support\Carbon;
 
 trait DashboardChartData
 {
+    /**
+     * Anchor picked for the week, month, semester, and year views. Empty means
+     * "the current one"; the range resolver clamps every value to today.
+     */
+    public string $periodDate = '';
+
+    public string $periodMonth = '';
+
+    public string $periodSemester = '1';
+
+    public string $periodSemesterYear = '';
+
+    public string $periodYear = '';
+
+    /**
+     * Business unit a dashboard is scoped to, if any.
+     */
+    protected function dashboardUnitId(): ?int
+    {
+        return null;
+    }
+
+    /**
+     * Any period control re-buckets the recap chart.
+     */
+    public function updated(string $name): void
+    {
+        if (! in_array($name, ['period', 'periodDate', 'periodMonth', 'periodSemester', 'periodSemesterYear', 'periodYear'], true)) {
+            return;
+        }
+
+        $this->period = $this->normalizeDashboardPeriod($this->period);
+        $this->refreshDashboardChart($this->period, $this->dashboardUnitId());
+    }
+
     /**
      * Normalize a dashboard period filter, defaulting to monthly.
      */
@@ -18,7 +54,7 @@ trait DashboardChartData
     /**
      * Resolve all view data for a dashboard period in one call.
      *
-     * @return array{period: string, income: float, expenses: float, netIncome: float, chartLabels: array<int, string>, incomeChart: array<int, float>, expenseChart: array<int, float>, periodLabel: string, periodRange: string}
+     * @return array{period: string, income: float, expenses: float, netIncome: float, chartLabels: array<int, string>, incomeChart: array<int, float>, expenseChart: array<int, float>, periodLabel: string, periodRange: string, filterDate: string, filterMonth: string, filterSemester: string, filterSemesterYear: string, filterYear: string}
      */
     protected function dashboardViewData(string $period, ?int $unitId = null): array
     {
@@ -37,6 +73,13 @@ trait DashboardChartData
             'expenseChart' => $chart['expenses'],
             'periodLabel' => $range['label'],
             'periodRange' => $range['range'],
+            // Prefixed so the seeds do not collide with the Livewire properties
+            // of the same name, which overwrite the render data in the view.
+            'filterDate' => SafeDates::week($this->periodDate)->format('Y-m-d'),
+            'filterMonth' => SafeDates::month($this->periodMonth)->format('Y-m'),
+            'filterSemester' => $this->dashboardSemester(),
+            'filterSemesterYear' => (string) SafeDates::year($this->periodSemesterYear),
+            'filterYear' => (string) SafeDates::year($this->periodYear),
         ];
     }
 
@@ -58,30 +101,20 @@ trait DashboardChartData
     protected function dashboardPeriodRange(string $period): array
     {
         $period = $this->normalizeDashboardPeriod($period);
-        $now = Carbon::now();
-
-        $start = $now->copy()->startOfMonth();
-        $end = $now->copy()->endOfMonth();
-        $label = 'Bulan Ini';
 
         if ($period === 'mingguan') {
-            $start = $now->copy()->startOfWeek();
-            $end = $now->copy()->endOfWeek();
-            $label = 'Minggu Ini';
+            $start = SafeDates::week($this->periodDate);
+            $end = $start->copy()->endOfWeek(Carbon::SUNDAY);
+            $label = 'Minggu';
+        } elseif ($period === 'bulanan') {
+            [$start, $end] = SafeDates::monthRange($this->periodMonth);
+            $label = 'Bulan';
         } elseif ($period === 'semester') {
-            if ($now->month <= 6) {
-                $start = $now->copy()->startOfYear();
-                $end = $now->copy()->month(6)->endOfMonth();
-                $label = 'Semester 1';
-            } else {
-                $start = $now->copy()->month(7)->startOfMonth();
-                $end = $now->copy()->endOfYear();
-                $label = 'Semester 2';
-            }
-        } elseif ($period === 'tahunan') {
-            $start = $now->copy()->startOfYear();
-            $end = $now->copy()->endOfYear();
-            $label = 'Tahun Ini';
+            [$start, $end] = SafeDates::semesterRange($this->periodSemester, $this->periodSemesterYear);
+            $label = 'Semester '.$this->dashboardSemester();
+        } else {
+            [$start, $end] = SafeDates::yearRange($this->periodYear);
+            $label = 'Tahun';
         }
 
         return [
@@ -100,7 +133,7 @@ trait DashboardChartData
     protected function dashboardSummary(string $period, ?int $unitId = null): array
     {
         $range = $this->dashboardPeriodRange($period);
-        $between = [$range['start']->format('Y-m-d'), $range['end']->format('Y-m-d')];
+        $between = [$range['start']->format('Y-m-d H:i:s'), $range['end']->format('Y-m-d H:i:s')];
 
         $income = JournalEntry::whereHas('account', function ($q) {
             $q->where('code', 'like', '4-%')->orWhere('code', 'like', '7-%');
@@ -132,7 +165,7 @@ trait DashboardChartData
         $range = $this->dashboardPeriodRange($period);
         $start = $range['start']->copy()->startOfDay();
         $end = $range['end']->copy()->endOfDay();
-        $between = [$start->format('Y-m-d'), $end->format('Y-m-d')];
+        $between = [$start->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s')];
 
         $keys = [];
         $labels = [];
@@ -202,6 +235,14 @@ trait DashboardChartData
         }
 
         return $totals;
+    }
+
+    /**
+     * Semester number ('1' | '2') clamped to one that can exist yet.
+     */
+    private function dashboardSemester(): string
+    {
+        return SafeDates::semester($this->periodSemester, $this->periodSemesterYear);
     }
 
     private function dashboardRangeText(Carbon $start, Carbon $end, string $period): string

@@ -15,16 +15,23 @@
 @php
     $isMonth = $mode === 'month';
     $isYear = $mode === 'year';
+    $isWeek = $mode === 'week';
     $valueFormat = $isMonth ? 'Y-m' : 'Y-m-d';
     $inputId = $id.'-input';
     $errorId = $describeId ?: $id.'-error';
     $hasError = filled($error);
-    $placeholder = $isMonth ? 'Pilih bulan' : 'Pilih tanggal';
-    $displayValue = filled($seed)
-        ? ($isMonth
-            ? \App\Support\SafeDates::month((string) $seed)->translatedFormat('F Y')
-            : \App\Support\SafeDates::day((string) $seed)->translatedFormat('d F Y'))
-        : $placeholder;
+    $placeholder = match (true) {
+        $isWeek => 'Pilih minggu',
+        $isMonth => 'Pilih bulan',
+        default => 'Pilih tanggal',
+    };
+    $weekStart = $isWeek && filled($seed) ? \App\Support\SafeDates::week((string) $seed) : null;
+    $displayValue = match (true) {
+        ! filled($seed) => $placeholder,
+        $isMonth => \App\Support\SafeDates::month((string) $seed)->translatedFormat('F Y'),
+        $isWeek => $weekStart->translatedFormat('d M Y').' – '.$weekStart->copy()->addDays(6)->translatedFormat('d M Y'),
+        default => \App\Support\SafeDates::day((string) $seed)->translatedFormat('d F Y'),
+    };
 @endphp
 
 <div data-date-field

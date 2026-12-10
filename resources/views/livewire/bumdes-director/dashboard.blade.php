@@ -2,7 +2,7 @@
 
         <x-page-header title="Dashboard" description="Tinjauan ringkas performa keuangan seluruh unit BUMDes." />
 
-        <x-dashboard-period-filter :period="$period" :periodLabel="$periodLabel" :periodRange="$periodRange" />
+        @include('partials.dashboard-period-filter')
 
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-3" wire:loading.remove.grid wire:target="period">
             {{-- Income --}}
