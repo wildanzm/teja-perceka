@@ -62,3 +62,23 @@ test('price updates notify the financial roles', function () {
         CategoryPriceUpdated::class,
     );
 });
+
+test('the create modal renders a bounded account listbox and accepts its string value', function () {
+    $this->actingAs($this->unitHead);
+
+    $account = Account::where('code', '4-2000')->firstOrFail();
+
+    Livewire::test(ManageRevenue::class)
+        ->set('showCreateForm', true)
+        ->assertSee('Tambah Kategori Pendapatan')
+        ->assertSeeHtml('role="listbox"')
+        ->set('categoryName', 'Tiket Uji')
+        ->set('categoryType', 'harga_x_qty')
+        ->set('categoryPrice', '5.000')
+        ->set('categoryAccountId', (string) $account->id)
+        ->call('createCategory')
+        ->assertHasNoErrors()
+        ->assertSet('showCreateForm', false);
+
+    expect(TransactionCategory::where('name', 'Tiket Uji')->value('account_id'))->toBe($account->id);
+});

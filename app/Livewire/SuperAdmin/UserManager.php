@@ -137,6 +137,7 @@ class UserManager extends Component
         }
 
         $wasActive = (bool) ($user->is_active ?? true);
+        $roleChanged = ! $user->hasRole($validated['editRole']);
         $data = [
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -157,7 +158,9 @@ class UserManager extends Component
 
         $user->update($data);
 
-        if ($wasActive && ! $user->is_active) {
+        if ($roleChanged || ($wasActive && ! $user->is_active)) {
+            // Invalidate the target's existing sessions: a role downgrade or
+            // deactivation must not survive in an already open Livewire page.
             $user->increment('session_version');
         }
 

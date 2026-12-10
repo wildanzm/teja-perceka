@@ -143,6 +143,11 @@ class ProfitLoss extends Component
             $q->whereNotNull('business_unit_id');
         } elseif ($this->unit_id && is_numeric($this->unit_id)) {
             $q->where('business_unit_id', (int) $this->unit_id);
+        } else {
+            // Fail closed: a unit head with no assigned unit satisfies neither
+            // the BUMDes scope nor a unit predicate, so falling through would
+            // return every unit's rows.
+            abort(403, 'Unit scope tidak dapat ditentukan untuk laporan ini.');
         }
 
         return $q;

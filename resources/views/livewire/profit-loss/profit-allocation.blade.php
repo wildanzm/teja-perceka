@@ -4,65 +4,77 @@
 
     {{-- Filter Panel --}}
     <div class="bg-white p-4 sm:p-6 rounded-xl border border-brand-100 shadow-sm">
-        <div class="flex flex-col md:flex-row gap-4 sm:gap-6 md:items-end justify-between">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 flex-1">
+        <div class="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-6">
+            <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
                 {{-- Period Mode --}}
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-sm font-medium text-zinc-700">Mode Periode</label>
-                    <select wire:model.live.debounce.250ms="mode"
-                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                        <option value="monthly">Bulanan</option>
-                        <option value="semester">Semester</option>
-                        <option value="yearly">Tahunan</option>
-                    </select>
-                </div>
+                <x-select-field
+                    id="pa-mode"
+                    property="mode"
+                    :seed="$mode"
+                    label="Mode Periode"
+                    :options="['monthly' => 'Bulanan', 'semester' => 'Semester', 'yearly' => 'Tahunan']"
+                    live />
 
-                {{-- Period Picker --}}
-                <div class="flex flex-col gap-1.5">
-                    <span id="pa-semester-label" class="text-sm font-medium text-zinc-700">
-                        @if($mode === 'monthly') Bulan
-                        @elseif($mode === 'semester') Semester
-                        @else Tahun @endif
-                    </span>
-                    @if ($mode === 'monthly')
+                {{-- Period picker. Each mode renders its own keyed root so the
+                     morph swaps the whole control instead of leaving a stale
+                     Alpine branch behind. --}}
+                @if ($mode === 'monthly')
+                    <div class="min-w-0" wire:key="pa-picker-monthly">
+                        <span class="mb-1.5 block text-sm font-medium text-zinc-700">Bulan</span>
                         <x-date-field
                             id="pa-period"
                             property="period"
+                            :seed="$period"
                             mode="month"
+                            aria-label="Bulan"
                             max-today
                             live />
-                    @elseif ($mode === 'semester')
-                        {{-- The pair sizes to its own content, not a grid column split:
-                             half a 2-column row clipped the selected value. --}}
-                        <div wire:key="picker-semester-{{ $mode }}" class="flex items-center gap-2">
-                            <select wire:model.live.debounce.250ms="semester" aria-labelledby="pa-semester-label"
-                                class="block w-56 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                                <option value="1">Semester 1 (Jan - Jun)</option>
-                                @if (\App\Support\SafeDates::canOpenSemester2())
-                                    <option value="2">Semester 2 (Jul - Des)</option>
-                                @endif
-                            </select>
-                            <select id="pa-semester-year" wire:model.live.debounce.500ms="semesterYear" aria-label="Tahun semester"
-                                class="block w-24 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                                @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
-                                    <option value="{{ $year }}">{{ $year }}</option>
-                                @endfor
-                            </select>
+                    </div>
+                @elseif ($mode === 'semester')
+                    <div class="min-w-0" wire:key="pa-picker-semester">
+                        <span id="pa-semester-label" class="mb-1.5 block text-sm font-medium text-zinc-700">Semester</span>
+                        {{-- Semester and year on one aligned row inside the column. --}}
+                        <div class="grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] items-end gap-2">
+                            <div class="min-w-0">
+                                <x-select-field
+                                    id="pa-semester"
+                                    property="semester"
+                                    :seed="$semester"
+                                    aria-labelledby="pa-semester-label"
+                                    value-class="whitespace-nowrap"
+                                    :options="['1' => 'Semester 1'] + (\App\Support\SafeDates::canOpenSemester2() ? ['2' => 'Semester 2'] : [])"
+                                    live />
+                            </div>
+                            <div class="min-w-0">
+                                <x-date-field
+                                    id="pa-semester-year"
+                                    property="semesterYear"
+                                    :seed="$semesterYear"
+                                    mode="year"
+                                    aria-label="Tahun semester"
+                                    live
+                                    max-today />
+                            </div>
                         </div>
-                    @else
-                        <select wire:key="picker-tahun-{{ $mode }}" wire:model.live.debounce.500ms="period"
-                            class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                            @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
-                                <option value="{{ $year }}">{{ $year }}</option>
-                            @endfor
-                        </select>
-                    @endif
-                </div>
+                    </div>
+                @else
+                    <div class="min-w-0" wire:key="pa-picker-yearly">
+                        <span class="mb-1.5 block text-sm font-medium text-zinc-700">Tahun</span>
+                        <x-date-field
+                            id="pa-year"
+                            property="period"
+                            :seed="$period"
+                            mode="year"
+                            aria-label="Tahun"
+                            live
+                            max-today />
+                    </div>
+                @endif
             </div>
 
             {{-- Allocation / Automatic Actions --}}
             @if($this->canEdit)
-                <div class="flex w-full flex-col gap-2.5 sm:w-auto sm:shrink-0 sm:flex-row sm:items-center">
+                <div class="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
                     @if($this->currentClosing)
                         <div class="inline-flex w-full items-center justify-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-2.5 rounded-xl text-xs font-semibold sm:w-auto">
                             <span class="inline-block size-2 rounded-full bg-emerald-500"></span>
@@ -444,92 +456,26 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                             {{-- Allocation type --}}
                             <div>
-                                <label class="block text-sm font-medium text-zinc-700 mb-1.5">Jenis Alokasi</label>
-                                <div x-data="{
-                                    open: false,
-                                    selectedVal: @entangle('formGroup').live,
-                                    options: [
-                                        { val: 'pengurang', label: 'Pengurang Laba' },
-                                        { val: 'ad_art', label: 'Pembagian AD/ART' }
-                                    ],
-                                    get selectedLabel() {
-                                        const selected = this.options.find(o => o.val === this.selectedVal);
-                                        return selected ? selected.label : 'Pilih Jenis Alokasi';
-                                    }
-                                }" class="relative">
-                                    <button type="button" @click="open = !open" @click.outside="open = false"
-                                        class="w-full flex items-center justify-between rounded-xl border-2 border-zinc-200 bg-white px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors text-zinc-900">
-                                        <span x-text="selectedLabel" class="truncate font-medium"></span>
-                                        <svg class="size-4 text-zinc-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                        </svg>
-                                    </button>
-                                    <div x-show="open" x-transition style="display: none;"
-                                        class="absolute z-20 w-full mt-1 bg-white border border-zinc-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
-                                        <ul class="py-1">
-                                            <template x-for="option in options" :key="option.val">
-                                                <li>
-                                                    <button type="button" @click="selectedVal = option.val; open = false"
-                                                        class="w-full text-left px-4 py-2 text-sm hover:bg-brand-50 hover:text-brand-700 transition-colors"
-                                                        :class="selectedVal === option.val ? 'bg-brand-50 text-brand-700 font-medium' : 'text-zinc-700'"
-                                                        x-text="option.label"></button>
-                                                </li>
-                                            </template>
-                                        </ul>
-                                    </div>
-                                    <select wire:model.live="formGroup" class="hidden">
-                                        <option value="pengurang">Tahap 1: Pengurang Laba</option>
-                                        <option value="ad_art">Tahap 2: Pembagian AD/ART</option>
-                                    </select>
-                                </div>
-                                @error('formGroup')
-                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                                @enderror
+                                <x-select-field
+                                    id="form-group"
+                                    property="formGroup"
+                                    label="Jenis Alokasi"
+                                    :seed="$formGroup"
+                                    :options="['pengurang' => 'Pengurang Laba', 'ad_art' => 'Pembagian AD/ART']"
+                                    :error="$errors->first('formGroup')"
+                                    live />
                             </div>
 
                             {{-- Fund designation --}}
                             <div>
-                                <label class="block text-sm font-medium text-zinc-700 mb-1.5">Peruntukan Dana</label>
-                                <div x-data="{
-                                    open: false,
-                                    selectedVal: @entangle('formFlowType').live,
-                                    options: [
-                                        { val: 'outflow', label: 'Penyaluran Laba (Kas Keluar)' },
-                                        { val: 'retained', label: 'Cadangan Modal (Laba Ditahan)' }
-                                    ],
-                                    get selectedLabel() {
-                                        const selected = this.options.find(o => o.val === this.selectedVal);
-                                        return selected ? selected.label : 'Pilih Peruntukan';
-                                    }
-                                }" class="relative">
-                                    <button type="button" @click="open = !open" @click.outside="open = false"
-                                        class="w-full flex items-center justify-between rounded-xl border-2 border-zinc-200 bg-white px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors text-zinc-900">
-                                        <span x-text="selectedLabel" class="truncate font-medium"></span>
-                                        <svg class="size-4 text-zinc-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                        </svg>
-                                    </button>
-                                    <div x-show="open" x-transition style="display: none;"
-                                        class="absolute z-20 w-full mt-1 bg-white border border-zinc-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
-                                        <ul class="py-1">
-                                            <template x-for="option in options" :key="option.val">
-                                                <li>
-                                                    <button type="button" @click="selectedVal = option.val; open = false"
-                                                        class="w-full text-left px-4 py-2 text-sm hover:bg-brand-50 hover:text-brand-700 transition-colors"
-                                                        :class="selectedVal === option.val ? 'bg-brand-50 text-brand-700 font-medium' : 'text-zinc-700'"
-                                                        x-text="option.label"></button>
-                                                </li>
-                                            </template>
-                                        </ul>
-                                    </div>
-                                    <select wire:model.live="formFlowType" class="hidden">
-                                        <option value="outflow">Penyaluran Laba (Kas Keluar)</option>
-                                        <option value="retained">Cadangan Modal (Laba Ditahan)</option>
-                                    </select>
-                                </div>
-                                @error('formFlowType')
-                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                                @enderror
+                                <x-select-field
+                                    id="form-flow-type"
+                                    property="formFlowType"
+                                    label="Peruntukan Dana"
+                                    :seed="$formFlowType"
+                                    :options="['outflow' => 'Penyaluran Laba (Kas Keluar)', 'retained' => 'Cadangan Modal (Laba Ditahan)']"
+                                    :error="$errors->first('formFlowType')"
+                                    live />
                             </div>
                         </div>
 
@@ -579,55 +525,15 @@
 
                         {{-- Related COA account (general ledger) --}}
                         <div x-show="$wire.formFlowType === 'outflow'">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label class="block text-sm font-medium text-zinc-700">Pilih Kode Akun (Beban Penyaluran)</label>
-                                <span class="text-xs text-zinc-400">Opsional</span>
-                            </div>
-                            <div x-data="{
-                                open: false,
-                                selectedId: @entangle('formAccountId'),
-                                options: [
-                                    { id: '', label: '-- Pilih Kode Akun (Opsional) --' },
-                                    @foreach($this->availableAccounts as $account)
-                                    { id: @js((string) $account->id), label: @js($account->code.' - '.$account->name) },
-                                    @endforeach
-                                ],
-                                get selectedLabel() {
-                                    const selected = this.options.find(o => o.id == this.selectedId);
-                                    return selected ? selected.label : '-- Pilih Kode Akun (Opsional) --';
-                                }
-                            }" class="relative">
-                                <button type="button" @click="open = !open" @click.outside="open = false"
-                                    class="w-full flex items-center justify-between rounded-xl border-2 border-zinc-200 bg-white px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors"
-                                    :class="selectedId ? 'text-zinc-900' : 'text-zinc-500'">
-                                    <span x-text="selectedLabel" class="truncate"></span>
-                                    <svg class="size-4 text-zinc-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                    </svg>
-                                </button>
-                                <div x-show="open" x-transition style="display: none;"
-                                    class="absolute z-20 w-full mt-1 bg-white border border-zinc-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
-                                    <ul class="py-1">
-                                        <template x-for="option in options" :key="option.id">
-                                            <li>
-                                                <button type="button" @click="selectedId = option.id ? Number(option.id) : null; open = false"
-                                                    class="w-full text-left px-4 py-2 text-sm hover:bg-brand-50 hover:text-brand-700 transition-colors"
-                                                    :class="selectedId == option.id ? 'bg-brand-50 text-brand-700 font-medium' : 'text-zinc-700'"
-                                                    x-text="option.label"></button>
-                                            </li>
-                                        </template>
-                                    </ul>
-                                </div>
-                                <select wire:model="formAccountId" class="hidden">
-                                    <option value="">Pilih</option>
-                                    @foreach($this->availableAccounts as $account)
-                                        <option value="{{ $account->id }}">{{ $account->code }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            @error('formAccountId')
-                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                            @enderror
+                            <x-select-field
+                                id="form-account"
+                                property="formAccountId"
+                                label="Pilih Kode Akun (Beban Penyaluran)"
+                                :seed="$formAccountId"
+                                placeholder="-- Pilih Kode Akun (Opsional) --"
+                                nullable
+                                :options="['' => '-- Pilih Kode Akun (Opsional) --'] + $this->availableAccounts->mapWithKeys(fn ($account) => [(string) $account->id => $account->code.' - '.$account->name])->all()"
+                                :error="$errors->first('formAccountId')" />
                         </div>
 
                         <div class="text-xs text-zinc-600 bg-zinc-50 rounded-xl p-3.5 border border-zinc-200">

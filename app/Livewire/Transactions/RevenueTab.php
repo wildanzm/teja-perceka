@@ -50,7 +50,7 @@ class RevenueTab extends Component
     {
         $isWeekly = $this->isWeeklyUnit($unit);
 
-        switch ($this->mode) {
+        switch ($this->resolvedMode()) {
             case 'daily':
                 $date = SafeDates::day($this->transactionDate);
 
@@ -87,8 +87,10 @@ class RevenueTab extends Component
         [$start, $end] = $range;
         $q = DailyTransaction::query();
 
-        if ($this->unitId && is_numeric($this->unitId)) {
-            $q->where('business_unit_id', (int) $this->unitId);
+        $unitId = $this->resolvedUnitId();
+
+        if ($unitId && is_numeric($unitId)) {
+            $q->where('business_unit_id', (int) $unitId);
         }
 
         $q->whereBetween('transaction_date', [$start->format('Y-m-d'), $end->format('Y-m-d')]);
@@ -99,7 +101,9 @@ class RevenueTab extends Component
     #[Computed]
     public function selectedUnit(): ?BusinessUnit
     {
-        return ($this->unitId && is_numeric($this->unitId)) ? BusinessUnit::find($this->unitId) : null;
+        $unitId = $this->resolvedUnitId();
+
+        return ($unitId && is_numeric($unitId)) ? BusinessUnit::find($unitId) : null;
     }
 
     #[Computed]
@@ -110,13 +114,15 @@ class RevenueTab extends Component
 
     public function isBumdesScope(): bool
     {
-        return ! Auth::user()?->hasRole('kepala_unit') && ($this->unitId === 'bumdes' || empty($this->unitId));
+        $unitId = $this->resolvedUnitId();
+
+        return ! Auth::user()?->hasRole('kepala_unit') && ($unitId === 'bumdes' || empty($unitId));
     }
 
     #[Computed]
     public function periodLabel(): string
     {
-        switch ($this->mode) {
+        switch ($this->resolvedMode()) {
             case 'daily':
                 $date = SafeDates::day($this->transactionDate);
 
@@ -126,7 +132,7 @@ class RevenueTab extends Component
                 $weekStart = SafeDates::week($this->week);
                 $weekEnd = $weekStart->copy()->endOfWeek()->min(Carbon::today()->endOfDay());
 
-                return $weekStart->translatedFormat('d F Y').' – '.$weekEnd->translatedFormat('d F Y');
+                return $this->formatWeeklyRange($weekStart, $weekEnd);
 
             case 'monthly':
                 $date = SafeDates::month($this->month);
@@ -144,6 +150,19 @@ class RevenueTab extends Component
             default:
                 return '-';
         }
+    }
+
+    private function formatWeeklyRange(Carbon $start, Carbon $end): string
+    {
+        if ($start->isSameMonth($end) && $start->isSameYear($end)) {
+            return $start->format('j').' - '.$end->translatedFormat('j F Y');
+        }
+
+        if ($start->isSameYear($end)) {
+            return $start->translatedFormat('j F').' - '.$end->translatedFormat('j F Y');
+        }
+
+        return $start->translatedFormat('j F Y').' - '.$end->translatedFormat('j F Y');
     }
 
     /**
@@ -173,7 +192,7 @@ class RevenueTab extends Component
 
             // Daily mode shows only what came in that day; the cumulative
             // opening balance belongs to monthly/periodic reports, not daily.
-            $opening = $this->mode === 'daily' ? 0.0 : BumdesCashBalance::getOpeningBalance($start);
+            $opening = $this->resolvedMode() === 'daily' ? 0.0 : BumdesCashBalance::getOpeningBalance($start);
             $revenue = $opening + BumdesCashBalance::getTotalNetUnitIncome($start, $end) + $directRevenue;
 
             $expenses = (float) JournalEntry::where('voucher_number', 'like', 'KBM%')
@@ -190,10 +209,12 @@ class RevenueTab extends Component
             ->whereIn('accounts.type', ['pendapatan', 'pendapatan_lain', 'hpp', 'beban', 'beban_lain'])
             ->whereBetween('journal_entries.transaction_date', [$start->format('Y-m-d'), $end->format('Y-m-d')]);
 
-        if ($this->unitId === 'all') {
+        $unitId = $this->resolvedUnitId();
+
+        if ($unitId === 'all') {
             $sums->whereNotNull('journal_entries.business_unit_id');
-        } elseif ($this->unitId && is_numeric($this->unitId)) {
-            $sums->where('journal_entries.business_unit_id', (int) $this->unitId);
+        } elseif ($unitId && is_numeric($unitId)) {
+            $sums->where('journal_entries.business_unit_id', (int) $unitId);
         }
 
         $sums = $sums->selectRaw('accounts.type as type, SUM(journal_entries.debit) as d, SUM(journal_entries.credit) as c')
@@ -213,9 +234,10 @@ class RevenueTab extends Component
     #[Computed]
     public function reportData(): array
     {
-        $unit = ($this->unitId && is_numeric($this->unitId)) ? BusinessUnit::find($this->unitId) : null;
+        $unitId = $this->resolvedUnitId();
+        $unit = ($unitId && is_numeric($unitId)) ? BusinessUnit::find($unitId) : null;
         $range = $this->periodRange($unit);
-        $unitName = $unit ? $unit->name : ($this->unitId === 'bumdes' ? 'BUMDes' : 'Semua Unit Usaha');
+        $unitName = $unit ? $unit->name : ($unitId === 'bumdes' ? 'BUMDes' : 'Semua Unit Usaha');
 
         if ($range === null) {
             return [
@@ -287,7 +309,7 @@ class RevenueTab extends Component
         })->sortBy('category')->values();
 
         $totalRevenue = $categoryRows->sum('subtotal');
-        $dailyTransactionId = $this->mode === 'daily' ? $categoryRows->first()['daily_transaction_id'] ?? null : null;
+        $dailyTransactionId = $this->resolvedMode() === 'daily' ? $categoryRows->first()['daily_transaction_id'] ?? null : null;
 
         // Headline figures from journals (same as Laba Rugi), not from items/headers.
         [$journalRevenue, $journalExpenses] = $this->journalTotals($range);
@@ -304,15 +326,48 @@ class RevenueTab extends Component
         ];
     }
 
-    public function render()
+    /**
+     * Reactive props are owned by the parent and may not be written to here
+     * (Livewire throws "Cannot mutate reactive prop" on dehydrate). Anything
+     * that needs a normalized value reads through these resolvers instead.
+     *
+     * @var list<string>
+     */
+    private const MODES = ['daily', 'weekly', 'monthly', 'semester', 'yearly'];
+
+    /**
+     * The active period mode, falling back to 'daily' when the parent passes
+     * something that is not a known mode.
+     */
+    private function resolvedMode(): string
+    {
+        return in_array($this->mode, self::MODES, true) ? $this->mode : 'daily';
+    }
+
+    /**
+     * The unit scope the viewer may actually see: a unit head is always pinned
+     * to their own unit, whatever the parent passed in.
+     */
+    private function resolvedUnitId(): mixed
     {
         $user = Auth::user();
-        if ($user && $user->hasRole('kepala_unit') && (int) $this->unitId !== (int) $user->business_unit_id) {
-            $this->unitId = $user->business_unit_id;
+
+        if ($user && $user->hasRole('kepala_unit')) {
+            abort_unless($user->business_unit_id, 403, 'Akses ditolak.');
+
+            return $user->business_unit_id;
         }
 
-        $this->mode = in_array($this->mode, ['daily', 'weekly', 'monthly', 'semester', 'yearly'], true) ? $this->mode : 'daily';
+        return $this->unitId;
+    }
 
-        return view('livewire.transactions.revenue-tab');
+    public function render()
+    {
+        // The view reads the resolved values, not the raw reactive props, so a
+        // stray value from the parent cannot leak into what is displayed.
+        return view('livewire.transactions.revenue-tab', [
+            'mode' => $this->resolvedMode(),
+            'unitId' => $this->resolvedUnitId(),
+        ]);
     }
 }

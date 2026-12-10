@@ -72,7 +72,7 @@ function syncDateField(field) {
 
     const raw = field.querySelector('input.flatpickr-input');
     const fp = raw?._flatpickr;
-    const target = fp?.altInput || fp?.input || field.querySelector('input[id]');
+    const target = field.querySelector('button[id$="-button"]') || fp?.altInput || fp?.input || field.querySelector('input[id]');
     if (!target) {
         return;
     }
@@ -80,6 +80,34 @@ function syncDateField(field) {
     if (fp?.altInput && raw.id && fp.altInput.id !== raw.id) {
         fp.altInput.id = raw.id;
         raw.removeAttribute('id');
+    }
+
+    if (fp?.altInput) {
+        fp.altInput.removeAttribute('id');
+        fp.altInput.classList.add('sr-only');
+        fp.altInput.tabIndex = -1;
+        fp.altInput.setAttribute('aria-hidden', 'true');
+    }
+
+    [fp?.input, fp?.altInput].forEach((input) => {
+        if (!input) return;
+        input.readOnly = true;
+        input.classList.add('cursor-pointer');
+    });
+
+    const trigger = field.querySelector('button[id$="-button"]');
+    if (trigger && fp && !fp._lfvSyncHooksInstalled) {
+        fp._lfvSyncHooksInstalled = true;
+        const syncValue = () => {
+            const value = fp.altInput?.value || fp.input?.placeholder || '';
+            const label = trigger.querySelector('[data-date-value]');
+            if (label) label.textContent = value;
+        };
+        syncValue();
+        fp.config.onValueUpdate = [...fp.config.onValueUpdate, syncValue];
+        fp.config.onReady = [...fp.config.onReady, syncValue];
+        fp.config.onOpen = [...fp.config.onOpen, () => trigger.setAttribute('aria-expanded', 'true')];
+        fp.config.onClose = [...fp.config.onClose, () => trigger.setAttribute('aria-expanded', 'false')];
     }
 
     const invalid = field.dataset.invalid === 'true';
@@ -99,10 +127,26 @@ function syncDateField(field) {
 }
 
 function syncDateFields(scope) {
-    if (scope instanceof HTMLElement && scope.matches('[data-date-field]')) {
-        syncDateField(scope);
+    if (!(scope instanceof HTMLElement)) {
+        return;
     }
-    scope.querySelectorAll('[data-date-field]').forEach(syncDateField);
+
+    // A single field without a mounted picker (or mid-morph) must not abort the
+    // whole pass: the morph hook runs after every Livewire update, and a thrown
+    // error there leaves the remaining fields — and the component — out of sync.
+    const safelySync = (field) => {
+        try {
+            syncDateField(field);
+        } catch (error) {
+            console.error('Date field sync failed', error);
+        }
+    };
+
+    if (scope.matches('[data-date-field]')) {
+        safelySync(scope);
+    }
+
+    scope.querySelectorAll('[data-date-field]').forEach(safelySync);
 }
 
 window.syncDateField = syncDateField;
@@ -203,9 +247,13 @@ window.lfvMountDatePicker = function (input, field, initialValue, options, onCha
     const config = {
         locale: window.flatpickrIndonesian,
         altInput: true,
+        positionElement: field.querySelector('button[id$="-button"]') || input,
         altFormat: isMonth ? 'F Y' : 'd F Y',
         disableMobile: true,
         dateFormat: valueFormat,
+        // Keep the header as plain centred text: the native month dropdown cannot
+        // follow the app's panel design, and the arrows already switch months.
+        monthSelectorType: 'static',
         onChange: (selectedDates) => {
             onChange(
                 selectedDates.length > 0
@@ -242,6 +290,14 @@ window.lfvMountDatePicker = function (input, field, initialValue, options, onCha
     }
 
     const fp = window.flatpickr(input, config);
+
+    // Filter fields are pick-only: the visible field must not accept typing, and
+    // the pointer (not an I-beam) signals that clicking opens the panel.
+    [fp.altInput, fp.input].forEach((el) => {
+        if (!el) return;
+        el.readOnly = true;
+        el.classList.add('cursor-pointer');
+    });
 
     if (startValue) {
         fp.setDate(startValue, false, valueFormat);

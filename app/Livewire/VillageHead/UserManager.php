@@ -112,6 +112,7 @@ class UserManager extends Component
 
         if ($this->editingUserId) {
             $user = $this->manageableUsers()->findOrFail($this->editingUserId);
+            $roleChanged = ! $user->hasRole($validated['editRole']);
             $data = [
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -123,6 +124,13 @@ class UserManager extends Component
             }
 
             $user->update($data);
+
+            if ($roleChanged) {
+                // Invalidate the target's existing sessions: a role change must
+                // not survive in an already open Livewire page.
+                $user->increment('session_version');
+            }
+
             $user->syncRoles([$validated['editRole']]);
         }
 

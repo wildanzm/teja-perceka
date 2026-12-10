@@ -34,6 +34,23 @@ test('the period label follows the selected month', function () {
     expect($label)->toBe('September 2026');
 });
 
+test('weekly period labels show compact date ranges across and within months', function () {
+    Carbon::setTestNow('2026-02-03 12:00:00');
+
+    $sameMonth = Livewire::test(RevenueReport::class)
+        ->set('mode', 'weekly')
+        ->set('week', '2026-01-07')
+        ->get('periodLabel');
+
+    $crossMonth = Livewire::test(RevenueReport::class)
+        ->set('mode', 'weekly')
+        ->set('week', '2026-01-30')
+        ->get('periodLabel');
+
+    expect($sameMonth)->toBe('5 - 11 Januari 2026')
+        ->and($crossMonth)->toBe('26 Januari - 1 Februari 2026');
+});
+
 test('category rows aggregate the selected unit and month', function () {
     $unit = BusinessUnit::where('code', 'SC')->firstOrFail();
     $category = TransactionCategory::factory()->for($unit)->create(['name' => 'Tiket SC']);

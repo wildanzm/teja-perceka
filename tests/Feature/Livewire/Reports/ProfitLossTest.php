@@ -18,3 +18,9 @@ test('monthly profit and loss reconciles the opening balance', function () {
 
     expect($component->get('reportData')['netIncome'])->toBe(1_000_000.0);
 });
+
+test('a unit head without an assigned unit cannot open the report', function () {
+    $this->actingAs(createUserWithRole('kepala_unit'));
+
+    Livewire::test(ProfitLoss::class)->assertForbidden();
+});

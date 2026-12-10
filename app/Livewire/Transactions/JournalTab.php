@@ -63,6 +63,14 @@ class JournalTab extends Component
     #[Reactive]
     public string $search = '';
 
+    /**
+     * Every period mode the filter card can send. Anything else is normalized
+     * through resolvedMode() rather than written back to the reactive prop.
+     *
+     * @var list<string>
+     */
+    private const MODES = ['daily', 'weekly', 'monthly', 'semester', 'yearly'];
+
     public function updating(string $name, mixed $value): void
     {
         if (in_array($name, ['unitId', 'mode', 'transactionDate', 'week', 'month', 'semester', 'semesterYear', 'year', 'sortField', 'sortDirection', 'viewMode', 'search'], true)) {
@@ -82,7 +90,9 @@ class JournalTab extends Component
      */
     public function isBumdesScope(): bool
     {
-        return ! Auth::user()?->hasRole('kepala_unit') && ($this->unitId === 'bumdes' || empty($this->unitId));
+        $unitId = $this->resolvedUnitId();
+
+        return ! Auth::user()?->hasRole('kepala_unit') && ($unitId === 'bumdes' || empty($unitId));
     }
 
     /**
@@ -96,15 +106,17 @@ class JournalTab extends Component
     private function applyRoleScope($query)
     {
         if (Auth::user()?->hasRole('kepala_unit')) {
-            $query->where('business_unit_id', Auth::user()->business_unit_id);
+            $query->where('business_unit_id', $this->resolvedUnitId());
 
             return $query;
         }
 
-        if ($this->unitId === 'all') {
+        $unitId = $this->resolvedUnitId();
+
+        if ($unitId === 'all') {
             $query->whereNotNull('business_unit_id');
-        } elseif ($this->unitId && is_numeric($this->unitId)) {
-            $query->where('business_unit_id', (int) $this->unitId);
+        } elseif ($unitId && is_numeric($unitId)) {
+            $query->where('business_unit_id', (int) $unitId);
         } else {
             // 'bumdes' or default: BUMDes expenses and direct BUMDes journals
             $query->where(function ($q) {
@@ -177,7 +189,7 @@ class JournalTab extends Component
     #[Computed]
     public function dateRange(): array
     {
-        switch ($this->mode) {
+        switch ($this->resolvedMode()) {
             case 'daily':
                 $date = SafeDates::day($this->transactionDate);
 
@@ -210,16 +222,27 @@ class JournalTab extends Component
     {
         [$start, $end] = $this->dateRange;
 
-        return match ($this->mode) {
+        return match ($this->resolvedMode()) {
             'daily' => $start->translatedFormat('d F Y'),
-            'weekly' => $start->month === $end->month
-                ? $start->format('d').' - '.$end->translatedFormat('d F Y')
-                : $start->translatedFormat('d M').' - '.$end->translatedFormat('d M Y'),
+            'weekly' => $this->formatWeeklyRange($start, $end),
             'monthly' => $start->translatedFormat('F Y'),
             'semester' => 'Semester '.SafeDates::semester($this->semester, $this->semesterYear).' Tahun '.SafeDates::year($this->semesterYear),
             'yearly' => $start->format('Y'),
             default => '-',
         };
+    }
+
+    private function formatWeeklyRange(Carbon $start, Carbon $end): string
+    {
+        if ($start->isSameMonth($end) && $start->isSameYear($end)) {
+            return $start->format('j').' - '.$end->translatedFormat('j F Y');
+        }
+
+        if ($start->isSameYear($end)) {
+            return $start->translatedFormat('j F').' - '.$end->translatedFormat('j F Y');
+        }
+
+        return $start->translatedFormat('j F Y').' - '.$end->translatedFormat('j F Y');
     }
 
     /**
@@ -256,7 +279,7 @@ class JournalTab extends Component
                 $dbTransactions,
                 $start,
                 $end,
-                $this->mode,
+                $this->resolvedMode(),
                 $sortField,
                 $sortDirection
             );
@@ -443,7 +466,7 @@ class JournalTab extends Component
     private function mergeVirtualSummary($rows, Carbon $start, Carbon $end)
     {
         $virtuals = $this->filterSearchCollection(
-            BumdesCashBalance::getBumdesVirtualEntries($start, $end, $this->mode)
+            BumdesCashBalance::getBumdesVirtualEntries($start, $end, $this->resolvedMode())
         );
         if ($virtuals->isEmpty()) {
             return $rows->values();
@@ -520,7 +543,7 @@ class JournalTab extends Component
         $total = (float) $query->sum('debit');
         if ($this->isBumdesScope()) {
             $total += (float) $this->filterSearchCollection(
-                BumdesCashBalance::getBumdesVirtualEntries($start, $end, $this->mode)
+                BumdesCashBalance::getBumdesVirtualEntries($start, $end, $this->resolvedMode())
             )->sum('debit');
         }
 
@@ -539,7 +562,7 @@ class JournalTab extends Component
         $total = (float) $query->sum('credit');
         if ($this->isBumdesScope()) {
             $total += (float) $this->filterSearchCollection(
-                BumdesCashBalance::getBumdesVirtualEntries($start, $end, $this->mode)
+                BumdesCashBalance::getBumdesVirtualEntries($start, $end, $this->resolvedMode())
             )->sum('credit');
         }
 
@@ -550,7 +573,7 @@ class JournalTab extends Component
     public function canExportPdf(): bool
     {
         return Auth::user()->hasAnyRole(['kepala_unit', 'sekretaris', 'bendahara', 'direktur_bumdes'])
-            && in_array($this->mode, ['monthly', 'semester', 'yearly'], true);
+            && in_array($this->resolvedMode(), ['monthly', 'semester', 'yearly'], true);
     }
 
     /**
@@ -574,7 +597,8 @@ class JournalTab extends Component
             return false;
         }
 
-        return true;
+        return ! Auth::user()->hasRole('kepala_unit')
+            || $journal->business_unit_id === $this->resolvedUnitId();
     }
 
     public function confirmDelete(int $id): void
@@ -600,11 +624,9 @@ class JournalTab extends Component
             return;
         }
 
-        // Unit heads: only delete own unit's journals
-        if (Auth::user()->hasRole('kepala_unit')) {
-            if ($journal->business_unit_id !== Auth::user()->business_unit_id) {
-                abort(403);
-            }
+        if (Auth::user()->hasRole('kepala_unit')
+            && $journal->business_unit_id !== $this->resolvedUnitId()) {
+            abort(403);
         }
 
         $prefix = $this->resolveDeletePrefix($journal);
@@ -673,7 +695,8 @@ class JournalTab extends Component
      */
     public function buildReportPdf(): array
     {
-        $unit = ($this->unitId && is_numeric($this->unitId)) ? BusinessUnit::find($this->unitId) : null;
+        $unitId = $this->resolvedUnitId();
+        $unit = ($unitId && is_numeric($unitId)) ? BusinessUnit::find($unitId) : null;
         $period = $this->periodLabel;
         $unitLabel = $unit ? $unit->name : ($this->isBumdesScope() ? 'BUMDes' : 'Semua Unit');
 
@@ -714,7 +737,7 @@ class JournalTab extends Component
                 $transactions,
                 $start,
                 $end,
-                $this->mode,
+                $this->resolvedMode(),
                 $sortField,
                 $sortDirection
             );
@@ -735,13 +758,38 @@ class JournalTab extends Component
 
     public function render()
     {
+        // Reactive props are owned by the parent and may not be written to here
+        // (Livewire throws "Cannot mutate reactive prop" on dehydrate), so the
+        // view receives normalized values while the props stay untouched.
+        return view('livewire.transactions.journal-tab', [
+            'mode' => $this->resolvedMode(),
+            'unitId' => $this->resolvedUnitId(),
+        ]);
+    }
+
+    /**
+     * The active period mode, falling back to 'daily' when the parent passes
+     * something that is not a known mode.
+     */
+    private function resolvedMode(): string
+    {
+        return in_array($this->mode, self::MODES, true) ? $this->mode : 'daily';
+    }
+
+    /**
+     * The unit scope the viewer may actually see: a unit head is always pinned
+     * to their own unit, whatever the parent passed in.
+     */
+    private function resolvedUnitId(): mixed
+    {
         $user = Auth::user();
-        if ($user && $user->hasRole('kepala_unit') && (int) $this->unitId !== (int) $user->business_unit_id) {
-            $this->unitId = $user->business_unit_id;
+
+        if ($user && $user->hasRole('kepala_unit')) {
+            abort_unless($user->business_unit_id, 403, 'Akses ditolak.');
+
+            return $user->business_unit_id;
         }
 
-        $this->mode = in_array($this->mode, ['daily', 'weekly', 'monthly', 'semester', 'yearly'], true) ? $this->mode : 'daily';
-
-        return view('livewire.transactions.journal-tab');
+        return $this->unitId;
     }
 }

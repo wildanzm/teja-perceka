@@ -140,6 +140,10 @@ class TrialBalance extends Component
                             ->whereNull('business_unit_id');
                     });
             });
+        } elseif ($this->unit_id === 'all') {
+            // "Semua Unit Usaha" means every unit journal; BUMDes-only vouchers have
+            // no business_unit_id and are skipped, as in the revenue recap.
+            $query->whereNotNull('business_unit_id');
         } elseif ($this->unit_id && is_numeric($this->unit_id)) {
             $query->where('business_unit_id', (int) $this->unit_id);
         } else {

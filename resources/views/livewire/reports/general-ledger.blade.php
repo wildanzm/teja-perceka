@@ -6,88 +6,94 @@
         {{-- One row on desktop so the whole filter reads at a glance; below lg the
              controls stack because four fields cannot share a phone width. The row
              wraps rather than clipping: under 1280px the semester pair moves down as
-             a whole instead of squeezing "Semester 2 (Jul - Des)" out of view. --}}
-        <div class="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:flex-wrap lg:items-end">
-            <div class="flex w-full min-w-0 flex-col gap-1.5 lg:basis-52 lg:max-w-72 lg:flex-1">
-                <label for="gl-account" class="text-sm font-medium text-zinc-700">Kode Akun</label>
-                <select id="gl-account" wire:model.live.debounce.250ms="account_id"
-                    class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                    <option value="">-- Pilih Akun --</option>
-                    @foreach ($this->accounts as $account)
-                        <option value="{{ $account->id }}">{{ $account->code }} - {{ $account->name }}</option>
-                    @endforeach
-                </select>
+             a whole instead of squeezing "Semester 2" out of view. --}}
+        <div class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] sm:gap-4">
+            <div class="min-w-0">
+                <x-select-field
+                    id="gl-account"
+                    property="account_id"
+                    :seed="$account_id"
+                    label="Kode Akun"
+                    placeholder="-- Pilih Akun --"
+                    :options="$this->accounts->mapWithKeys(fn ($account) => [(string) $account->id => $account->code.' - '.$account->name])->all()"
+                    live />
             </div>
 
             @unless($this->isKepalaUnit)
-                <div class="flex w-full min-w-0 flex-col gap-1.5 lg:w-36 lg:shrink-0">
-                    <label for="gl-unit" class="text-sm font-medium text-zinc-700">Entitas / Unit Usaha</label>
-                    <select id="gl-unit" wire:model.live.debounce.250ms="unit_id"
-                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 font-medium shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                        <option value="bumdes">BUMDes</option>
-                        <option value="all">Semua Unit Usaha</option>
-                        <optgroup label="Per Unit Usaha">
-                            @foreach ($this->units as $unit)
-                                <option value="{{ $unit->id }}">{{ $unit->name }}</option>
-                            @endforeach
-                        </optgroup>
-                    </select>
+                <div class="min-w-0">
+                    <x-select-field
+                        id="gl-unit"
+                        property="unit_id"
+                        :seed="$unit_id"
+                        label="Entitas / Unit Usaha"
+                        :options="['bumdes' => 'BUMDes', 'all' => 'Semua Unit Usaha'] + $this->units->pluck('name', 'id')->all()"
+                        live />
                 </div>
             @endunless
 
-            <div class="flex w-full min-w-0 flex-col gap-1.5 lg:w-36 lg:shrink-0">
-                <label for="gl-mode" class="text-sm font-medium text-zinc-700">Periode</label>
-                <select id="gl-mode" wire:model.live.debounce.250ms="mode"
-                    class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                    <option value="monthly">Bulanan</option>
-                    <option value="semester">Semester</option>
-                    <option value="yearly">Tahunan</option>
-                </select>
+            <div class="min-w-0">
+                <x-select-field
+                    id="gl-mode"
+                    property="mode"
+                    :seed="$mode"
+                    label="Periode"
+                    :options="['monthly' => 'Bulanan', 'semester' => 'Semester', 'yearly' => 'Tahunan']"
+                    live />
             </div>
 
-            {{-- Period picker. Semester and year are both dropdowns, matching Catat Pengeluaran. --}}
-            <div class="flex w-full min-w-0 flex-col gap-1.5 lg:w-auto lg:flex-none">
-                @if ($mode === 'monthly')
+            {{-- Period picker. Each mode renders its own keyed root so the morph
+                 swaps the whole control instead of leaving a stale Alpine branch
+                 behind. --}}
+            @if ($mode === 'monthly')
+                <div class="min-w-0" wire:key="gl-picker-monthly">
                     <x-date-field
                         id="gl-period"
                         property="period"
+                        :seed="$period"
                         mode="month"
                         label="Bulan"
                         max-today
                         live />
-                @elseif ($mode === 'semester')
-                    {{-- One group label above two fields: no inner label, so both keep
-                         the shared control height. The wrapper sizes to its content
-                         (not grid-cols-2) because a fixed 2-column split clipped the
-                         semester text at common laptop widths. --}}
-                    <span id="gl-semester-label" class="text-sm font-medium text-zinc-700">Semester</span>
-                    <div class="flex items-center gap-2">
-                        <select id="gl-semester" wire:model.live.debounce.250ms="semester"
-                            aria-labelledby="gl-semester-label"
-                            class="block w-full min-w-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer lg:w-52">
-                            <option value="1">Semester 1 (Jan - Jun)</option>
-                            @if (\App\Support\SafeDates::canOpenSemester2())
-                                <option value="2">Semester 2 (Jul - Des)</option>
-                            @endif
-                        </select>
-                        <select id="gl-semester-year" wire:model.live.debounce.500ms="semesterYear"
-                            aria-label="Tahun semester"
-                            class="block w-24 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                            @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
-                                <option value="{{ $year }}">{{ $year }}</option>
-                            @endfor
-                        </select>
+                </div>
+            @elseif ($mode === 'semester')
+                <div class="min-w-0" wire:key="gl-picker-semester">
+                    {{-- One group label above two fields, both aligned on one row. --}}
+                    <span id="gl-semester-label" class="mb-1.5 block text-sm font-medium text-zinc-700">Semester</span>
+                    <div class="grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] items-end gap-2">
+                        <div class="min-w-0">
+                            <x-select-field
+                                id="gl-semester"
+                                property="semester"
+                                :seed="$semester"
+                                aria-labelledby="gl-semester-label"
+                                value-class="whitespace-nowrap"
+                                :options="['1' => 'Semester 1'] + (\App\Support\SafeDates::canOpenSemester2() ? ['2' => 'Semester 2'] : [])"
+                                live />
+                        </div>
+                        <div class="min-w-0">
+                            <x-date-field
+                                id="gl-semester-year"
+                                property="semesterYear"
+                                :seed="$semesterYear"
+                                mode="year"
+                                aria-label="Tahun semester"
+                                live
+                                max-today />
+                        </div>
                     </div>
-                @else
-                    <label for="gl-year" class="text-sm font-medium text-zinc-700">Tahun</label>
-                    <select id="gl-year" wire:model.live.debounce.500ms="period"
-                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                        @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
-                            <option value="{{ $year }}">{{ $year }}</option>
-                        @endfor
-                    </select>
-                @endif
-            </div>
+                </div>
+            @else
+                <div class="min-w-0" wire:key="gl-picker-yearly">
+                    <x-date-field
+                        id="gl-year"
+                        property="period"
+                        :seed="$period"
+                        mode="year"
+                        label="Tahun"
+                        live
+                        max-today />
+                </div>
+            @endif
         </div>
     </div>
 

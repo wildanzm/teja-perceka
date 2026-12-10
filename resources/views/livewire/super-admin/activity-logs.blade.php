@@ -3,12 +3,16 @@
         <x-slot:actions>
             <button type="button" wire:click="confirmClear('filtered')" @disabled($logs->total() === 0)
                 class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-700 bg-white border border-red-200 rounded-xl hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
-                <flux:icon icon="trash" class="size-4" />
+                <svg class="size-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                </svg>
                 <span>Hapus</span>
             </button>
             <button type="button" wire:click="confirmClear('all')" @disabled($logs->total() === 0)
                 class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-red-600 border border-transparent rounded-xl hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
-                <flux:icon icon="arrow-path" class="size-4" />
+                <svg class="size-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                </svg>
                 <span>Reset Semua</span>
             </button>
         </x-slot:actions>
@@ -16,8 +20,8 @@
 
 
     <!-- Filters & Search -->
-    <div class="bg-white p-4 border border-zinc-200 rounded-2xl flex flex-col md:flex-row gap-4 items-center justify-between shadow-sm">
-        <div class="w-full md:w-80">
+    <div class="bg-white p-4 border border-zinc-200 rounded-2xl grid min-w-0 grid-cols-1 gap-4 shadow-sm sm:grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
+        <div class="min-w-0">
             <input 
                 type="text" 
                 wire:model.live.debounce.300ms="search" 
@@ -26,16 +30,15 @@
             />
         </div>
 
-        <div class="w-full md:w-56">
-            <select 
-                wire:model.live.debounce.250ms="activityType" 
-                class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-3.5 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-                <option value="">Semua Tipe Aktivitas</option>
-                @foreach($activityTypes as $type)
-                    <option value="{{ $type }}">{{ Str::headline($type) }}</option>
-                @endforeach
-            </select>
+        <div class="min-w-0">
+            <x-select-field
+                id="activity-type"
+                property="activityType"
+                :seed="$activityType"
+                aria-label="Filter tipe aktivitas"
+                placeholder="Semua Tipe Aktivitas"
+                :options="['' => 'Semua Tipe Aktivitas'] + $activityTypes->mapWithKeys(fn ($type) => [$type => Str::headline($type)])->all()"
+                live />
         </div>
     </div>
 

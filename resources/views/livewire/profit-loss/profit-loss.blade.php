@@ -5,76 +5,82 @@
     {{-- Filter --}}
     <div class="bg-white p-4 sm:p-6 rounded-xl border border-brand-100 shadow-sm">
         <h2 class="text-base sm:text-lg font-semibold mb-4 text-zinc-900">Filter Laporan</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 {{ $this->isKepalaUnit ? '' : 'md:grid-cols-3' }} gap-3 sm:gap-4">
+        <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
 
             {{-- Unit selector (non unit-head roles only) --}}
             @unless($this->isKepalaUnit)
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-sm font-medium text-zinc-700">Entitas / Unit Usaha</label>
-                    <select wire:model.live.debounce.250ms="unit_id"
-                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-0 focus:outline-none transition-colors font-medium">
-                        <option value="bumdes">BUMDes</option>
-                        <option value="all">Semua Unit Usaha</option>
-                        <optgroup label="Per Unit Usaha">
-                            @foreach($this->units as $u)
-                                <option value="{{ $u->id }}">{{ $u->name }}</option>
-                            @endforeach
-                        </optgroup>
-                    </select>
-                </div>
+                <x-select-field
+                    id="pl-unit"
+                    property="unit_id"
+                    :seed="$unit_id"
+                    label="Entitas / Unit Usaha"
+                    :options="['bumdes' => 'BUMDes', 'all' => 'Semua Unit Usaha'] + $this->units->pluck('name', 'id')->all()"
+                    live />
             @endunless
 
             {{-- Mode --}}
-            <div class="flex flex-col gap-1.5">
-                <label class="text-sm font-medium text-zinc-700">Periode</label>
-                <select wire:model.live.debounce.250ms="mode"
-                    class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-0 focus:outline-none transition-colors">
-                    <option value="monthly">Bulanan</option>
-                    <option value="semester">Semester</option>
-                    <option value="yearly">Tahunan</option>
-                </select>
-            </div>
+            <x-select-field
+                id="pl-mode"
+                property="mode"
+                :seed="$mode"
+                label="Periode"
+                :options="['monthly' => 'Bulanan', 'semester' => 'Semester', 'yearly' => 'Tahunan']"
+                live />
 
-            {{-- Period input --}}
-            <div class="flex flex-col gap-1.5">
-                @if($mode === 'monthly')
+            {{-- Period picker. Each mode renders its own keyed root so the morph
+                 swaps the whole control instead of leaving a stale Alpine branch
+                 behind. --}}
+            @if($mode === 'monthly')
+                <div class="min-w-0" wire:key="pl-picker-monthly">
                     <x-date-field
                         id="pl-period"
                         property="period"
+                        :seed="$period"
                         mode="month"
                         label="Bulan"
                         max-today
                         live />
-                @elseif($mode === 'semester')
-                    <span id="pl-semester-label" class="text-sm font-medium text-zinc-700">Pilih Semester</span>
-                    {{-- The pair sizes to its own content, not a grid column split:
-                         half a 3-column row clipped the selected value. --}}
-                    <div wire:key="picker-semester-{{ $mode }}" class="flex items-center gap-2">
-                        <select id="pl-semester" wire:model.live.debounce.250ms="semester"
-                            aria-labelledby="pl-semester-label"
-                            class="block w-56 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                            <option value="1">Semester 1 (Jan - Jun)</option>
-                            @if (\App\Support\SafeDates::canOpenSemester2())
-                                <option value="2">Semester 2 (Jul - Des)</option>
-                            @endif
-                        </select>
-                        <select id="pl-semester-year" wire:model.live.debounce.500ms="semesterYear" aria-label="Tahun semester"
-                            class="block w-24 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                            @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
-                                <option value="{{ $year }}">{{ $year }}</option>
-                            @endfor
-                        </select>
+                </div>
+            @elseif($mode === 'semester')
+                <div class="min-w-0" wire:key="pl-picker-semester">
+                    <span id="pl-semester-label" class="mb-1.5 block text-sm font-medium text-zinc-700">Semester</span>
+                    {{-- Semester and year sit on one aligned row; grid-cols-2 keeps both
+                         edges flush with the row above. --}}
+                    <div class="grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] items-end gap-2">
+                        <div class="min-w-0">
+                            <x-select-field
+                                id="pl-semester"
+                                property="semester"
+                                :seed="$semester"
+                                aria-labelledby="pl-semester-label"
+                                value-class="whitespace-nowrap"
+                                :options="['1' => 'Semester 1'] + (\App\Support\SafeDates::canOpenSemester2() ? ['2' => 'Semester 2'] : [])"
+                                live />
+                        </div>
+                        <div class="min-w-0">
+                            <x-date-field
+                                id="pl-semester-year"
+                                property="semesterYear"
+                                :seed="$semesterYear"
+                                mode="year"
+                                aria-label="Tahun semester"
+                                live
+                                max-today />
+                        </div>
                     </div>
-                @else
-                    <label for="pl-year" class="text-sm font-medium text-zinc-700">Tahun</label>
-                    <select id="pl-year" wire:key="picker-tahun-{{ $mode }}" wire:model.live.debounce.500ms="period"
-                        class="block w-full max-w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                        @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
-                            <option value="{{ $year }}">{{ $year }}</option>
-                        @endfor
-                    </select>
-                @endif
-            </div>
+                </div>
+            @else
+                <div class="min-w-0" wire:key="pl-picker-yearly">
+                    <x-date-field
+                        id="pl-year"
+                        property="period"
+                        :seed="$period"
+                        mode="year"
+                        label="Tahun"
+                        live
+                        max-today />
+                </div>
+            @endif
         </div>
     </div>
 

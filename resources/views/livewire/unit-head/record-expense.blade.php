@@ -36,83 +36,7 @@
                     <h2 class="text-base font-semibold text-zinc-800">Riwayat Pengeluaran</h2>
                 </div>
 
-                {{-- Filter controls --}}
-                <div
-                    class="flex flex-col md:flex-row gap-5 md:items-end p-4 bg-white rounded-xl shadow-sm border border-brand-100">
-
-                    {{-- Mode selector --}}
-                    <div class="flex flex-col gap-1.5 w-full md:w-auto">
-                        <label for="filterMode" class="text-xs font-semibold text-zinc-600">Periode</label>
-                        <select id="filterMode" wire:model.live.debounce.250ms="filterMode"
-                            class="w-full sm:min-w-40 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
-                            <option value="daily">Harian</option>
-                            <option value="monthly">Bulanan</option>
-                            <option value="semester">Semester</option>
-                            <option value="yearly">Tahunan</option>
-                        </select>
-                    </div>
-
-                    {{-- Date/period picker based on filterMode --}}
-                    <div class="flex flex-col gap-1.5 w-full md:w-auto md:min-w-48">
-                        {{-- Daily --}}
-                        @if ($filterMode === 'daily')
-                            <x-date-field
-                                id="filter-date"
-                                property="filterDate"
-                                label="Tanggal"
-                                label-class="block text-xs font-semibold text-zinc-600 mb-1.5"
-                                live
-                                max-today />
-
-                            {{-- Monthly --}}
-                        @elseif($filterMode === 'monthly')
-                            <x-date-field
-                                id="filter-month"
-                                property="filterMonth"
-                                mode="month"
-                                label="Bulan"
-                                label-class="block text-xs font-semibold text-zinc-600 mb-1.5"
-                                live
-                                max-today />
-
-                            {{-- Semesterly --}}
-                        @elseif($filterMode === 'semester')
-                            <div wire:key="picker-semester" class="flex flex-col sm:flex-row gap-5">
-                                <div class="flex flex-col gap-1.5 w-full sm:w-auto">
-                                    <label for="filterSemester" class="text-xs font-semibold text-zinc-600">Semester</label>
-                                    <select id="filterSemester" wire:model.live.debounce.250ms="filterSemester"
-                                        class="w-full sm:min-w-40 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
-                                        <option value="1">1 (Jan-Jun)</option>
-                                        @if (\App\Support\SafeDates::canOpenSemester2())
-                                            <option value="2">2 (Jul-Des)</option>
-                                        @endif
-                                    </select>
-                                </div>
-                                <div class="flex flex-col gap-1.5 w-full sm:w-auto">
-                                    <label for="filterSemesterYear" class="text-xs font-semibold text-zinc-600">Tahun</label>
-                                    <select id="filterSemesterYear" wire:model.live.debounce.500ms="filterSemesterYear"
-                                        class="w-full sm:min-w-32 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
-                                        @for ($y = date('Y'); $y >= date('Y') - 5; $y--)
-                                            <option value="{{ $y }}">{{ $y }}</option>
-                                        @endfor
-                                    </select>
-                                </div>
-                            </div>
-
-                            {{-- Yearly --}}
-                        @elseif($filterMode === 'yearly')
-                            <div wire:key="picker-tahunan" class="flex flex-col gap-1.5 w-full sm:w-auto">
-                                <label for="filterYear" class="text-xs font-semibold text-zinc-600">Tahun</label>
-                                <select id="filterYear" wire:model.live.debounce.500ms="filterYear"
-                                    class="w-full sm:min-w-40 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
-                                    @for ($y = date('Y'); $y >= date('Y') - 5; $y--)
-                                        <option value="{{ $y }}">{{ $y }}</option>
-                                    @endfor
-                                </select>
-                            </div>
-                        @endif
-                    </div>
-                </div>
+                @include('partials.expense-history-filters')
             </div>
         </div>
 
@@ -168,18 +92,20 @@
                                 <div class="flex flex-row justify-center gap-1.5 items-center">
                                     <button wire:click="editHistory({{ $journal->id }})"
                                         type="button"
-                                        style="background-color:#fbbf24;color:#1c1917;"
                                         title="Edit"
                                         aria-label="Edit {{ $journal->voucher_number }}"
-                                        class="inline-flex items-center justify-center size-7 rounded-lg transition-colors hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-amber-600">
-                                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="size-3.5">
-                                            <path d="M13.488 2.513a1.75 1.75 0 0 0-2.475 0L6.75 6.774a2.75 2.75 0 0 0-.596.892l-.848 2.047a.75.75 0 0 0 .98.98l2.047-.848a2.75 2.75 0 0 0 .892-.596l4.261-4.263a1.75 1.75 0 0 0 0-2.474Z" />
-                                            <path d="M4.75 3.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h6.5c.69 0 1.25-.56 1.25-1.25V9A.75.75 0 0 1 13 9v2.25A2.75 2.75 0 0 1 10.25 14h-6.5A2.75 2.75 0 0 1 1 11.25v-6.5A2.75 2.75 0 0 1 3.75 2H6a.75.75 0 0 1 0 1.5H3.75Z" />
+                                        class="inline-flex items-center justify-center size-7 rounded-lg text-amber-600 bg-amber-50 hover:bg-amber-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-3.5">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
                                         </svg>
                                     </button>
-                                    <flux:button wire:click="confirmDelete({{ $journal->id }})"
-                                        variant="danger" size="xs" icon="trash" title="Hapus"
-                                        aria-label="Hapus {{ $journal->voucher_number }}" />
+                                    <button type="button" wire:click="confirmDelete({{ $journal->id }})" title="Hapus"
+                                        aria-label="Hapus {{ $journal->voucher_number }}"
+                                        class="inline-flex items-center justify-center size-7 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+                                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-3.5">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                        </svg>
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -230,18 +156,20 @@
                         <div class="flex items-center gap-1.5">
                             <button wire:click="editHistory({{ $journal->id }})"
                                 type="button"
-                                style="background-color:#fbbf24;color:#1c1917;"
                                 title="Edit"
                                 aria-label="Edit {{ $journal->voucher_number }}"
-                                class="inline-flex items-center justify-center size-7 rounded-lg transition-colors hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-amber-600">
-                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="size-3.5">
-                                    <path d="M13.488 2.513a1.75 1.75 0 0 0-2.475 0L6.75 6.774a2.75 2.75 0 0 0-.596.892l-.848 2.047a.75.75 0 0 0 .98.98l2.047-.848a2.75 2.75 0 0 0 .892-.596l4.261-4.263a1.75 1.75 0 0 0 0-2.474Z" />
-                                    <path d="M4.75 3.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h6.5c.69 0 1.25-.56 1.25-1.25V9A.75.75 0 0 1 13 9v2.25A2.75 2.75 0 0 1 10.25 14h-6.5A2.75 2.75 0 0 1 1 11.25v-6.5A2.75 2.75 0 0 1 3.75 2H6a.75.75 0 0 1 0 1.5H3.75Z" />
+                                class="inline-flex items-center justify-center size-7 rounded-lg text-amber-600 bg-amber-50 hover:bg-amber-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-3.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
                                 </svg>
                             </button>
-                            <flux:button wire:click="confirmDelete({{ $journal->id }})"
-                                variant="danger" size="xs" icon="trash" title="Hapus"
-                                aria-label="Hapus {{ $journal->voucher_number }}" />
+                            <button type="button" wire:click="confirmDelete({{ $journal->id }})" title="Hapus"
+                                aria-label="Hapus {{ $journal->voucher_number }}"
+                                class="inline-flex items-center justify-center size-7 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-3.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                </svg>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -290,6 +218,7 @@
                         <x-date-field
                             id="create-transaction-date"
                             property="transactionDate"
+                            :seed="$transactionDate"
                             label="Tanggal"
                             max-today
                             :error="$errors->first('transactionDate')" />
@@ -312,6 +241,7 @@
                                     <x-select-field
                                         :id="'expense-item-account-'.$index"
                                         :property="'items.'.$index.'.account_id'"
+                                        :seed="$item['account_id'] ?? ''"
                                         :options="$expenseAccountOptions"
                                         label="Jenis Biaya"
                                         placeholder="Pilih jenis biaya"
@@ -397,12 +327,14 @@
                         <x-date-field
                             id="edit-transaction-date"
                             property="editDate"
+                            :seed="$editDate"
                             label="Tanggal"
                             max-today
                             :error="$errors->first('editDate')" />
                         <x-select-field
                             id="edit-account"
                             property="editAccountId"
+                            :seed="$editAccountId"
                             :options="$expenseAccountOptions"
                             label="Jenis Biaya"
                             placeholder="Pilih jenis biaya"

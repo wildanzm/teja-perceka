@@ -96,12 +96,15 @@ class RecordIncome extends Component
         $today = Carbon::today();
         $this->transactionDate = $today->format('Y-m-d');
 
-        $this->filterMode = 'daily';
-        $this->filterDate = $today->format('Y-m-d');
-        $this->filterMonth = $today->format('Y-m');
-        $this->filterSemester = SafeDates::canOpenSemester2() ? '2' : '1';
-        $this->filterSemesterYear = $today->format('Y');
-        $this->filterYear = $today->format('Y');
+        // Filter defaults only seed a fresh visit; they must not overwrite values
+        // passed in on mount (used by tests and deep links). The properties default
+        // to empty strings, so `blank()` decides instead of a null-only check.
+        $this->filterMode = $this->filterMode ?: 'daily';
+        $this->filterDate = $this->filterDate ?: $today->format('Y-m-d');
+        $this->filterMonth = $this->filterMonth ?: $today->format('Y-m');
+        $this->filterSemester = $this->filterSemester ?: (SafeDates::canOpenSemester2() ? '2' : '1');
+        $this->filterSemesterYear = $this->filterSemesterYear ?: $today->format('Y');
+        $this->filterYear = $this->filterYear ?: $today->format('Y');
 
         $this->addItem();
     }

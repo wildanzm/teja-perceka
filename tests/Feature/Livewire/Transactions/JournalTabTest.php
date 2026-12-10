@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Transactions\JournalTab;
+use App\Livewire\Transactions\RevenueTab;
 use App\Models\BusinessUnit;
 use App\Models\JournalEntry;
 use Livewire\Livewire;
@@ -8,6 +9,13 @@ use Livewire\Livewire;
 beforeEach(function () {
     seedCoreBumdesData();
     $this->accounts = createCoreAccounts();
+});
+
+test('unit heads without an assigned unit cannot resolve report scopes', function () {
+    $this->actingAs(createUserWithRole('kepala_unit'));
+
+    Livewire::test(JournalTab::class)->assertForbidden();
+    Livewire::test(RevenueTab::class)->assertForbidden();
 });
 
 test('unit heads only see journals belonging to their own unit', function () {
@@ -129,3 +137,31 @@ test('operational roles can export journal pdf in reporting modes', function (st
         'month' => '2026-09',
     ])->assertSet('canExportPdf', true);
 })->with(['bendahara', 'kepala_unit']);
+
+test('an unknown mode is normalized without mutating the reactive prop', function () {
+    $this->actingAs(createUserWithRole('bendahara'));
+
+    // The props are #[Reactive], so writing to them from this component throws
+    // "Cannot mutate reactive prop" and locks the parent's filter card up.
+    Livewire::test(JournalTab::class, [
+        'unitId' => 'bumdes',
+        'mode' => 'bogus',
+        'month' => '2026-09',
+    ])
+        ->assertOk()
+        ->assertSet('mode', 'bogus');
+});
+
+test('a unit head stays scoped to their own unit without mutating the reactive prop', function () {
+    $unit = BusinessUnit::where('code', 'TPS')->firstOrFail();
+
+    $this->actingAs(createUserWithRole('kepala_unit', $unit));
+
+    Livewire::test(JournalTab::class, [
+        'unitId' => 'all',
+        'mode' => 'monthly',
+        'month' => '2026-09',
+    ])
+        ->assertOk()
+        ->assertSet('unitId', 'all');
+});

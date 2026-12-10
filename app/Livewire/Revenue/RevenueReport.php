@@ -19,7 +19,7 @@ use Livewire\Component;
 #[Title('Pendapatan')]
 class RevenueReport extends Component
 {
-    public $unit_id = null;
+    public mixed $unit_id = null;
 
     /** 'daily' | 'weekly' | 'monthly' | 'semester' | 'yearly' */
     public string $mode = 'daily';
@@ -239,7 +239,7 @@ class RevenueReport extends Component
                 $weekStart = SafeDates::week($this->week);
                 $weekEnd = $weekStart->copy()->endOfWeek()->min(Carbon::today()->endOfDay());
 
-                return $weekStart->translatedFormat('d F Y').' – '.$weekEnd->translatedFormat('d F Y');
+                return $this->formatWeeklyRange($weekStart, $weekEnd);
 
             case 'monthly':
                 $date = SafeDates::month($this->month);
@@ -257,6 +257,19 @@ class RevenueReport extends Component
             default:
                 return '-';
         }
+    }
+
+    private function formatWeeklyRange(Carbon $start, Carbon $end): string
+    {
+        if ($start->isSameMonth($end) && $start->isSameYear($end)) {
+            return $start->format('j').' - '.$end->translatedFormat('j F Y');
+        }
+
+        if ($start->isSameYear($end)) {
+            return $start->translatedFormat('j F').' - '.$end->translatedFormat('j F Y');
+        }
+
+        return $start->translatedFormat('j F Y').' - '.$end->translatedFormat('j F Y');
     }
 
     #[Computed]
@@ -311,7 +324,7 @@ class RevenueReport extends Component
             return [
                 'categoryId' => $category->id,
                 'category' => $category->name,
-                'unitName' => $category->businessUnit?->name ?? '-',
+                'unitName' => $category->businessUnit->name,
                 'type' => $category->type->value,
                 'unit_price' => $category->type->usesQuantity() ? (float) $row->unit_price : null,
                 'totalQuantity' => $category->type->usesQuantity() ? (int) $row->totalQuantity : null,

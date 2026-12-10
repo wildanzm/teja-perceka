@@ -5,8 +5,8 @@
         <!-- Search & list -->
         <div class="flex flex-col gap-4 bg-white p-4 sm:p-6 rounded-3xl shadow-[0_1px_2px_rgb(16,24,40,0.05),0_16px_40px_-16px_rgb(16,24,40,0.12)] border border-zinc-200/70">
 
-            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-6">
-                <div class="w-full md:w-1/2 relative">
+            <div class="grid min-w-0 grid-cols-1 gap-3 mb-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div class="relative min-w-0">
                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <svg class="size-6 text-zinc-400" xmlns="http://www.w3.org/2000/svg" fill="none"
                             viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -56,16 +56,18 @@
                                     <div class="flex flex-row justify-center gap-1.5 items-center">
                                         <button wire:click="editUser({{ $user->id }})"
                                             type="button"
-                                            style="background-color:#fbbf24;color:#1c1917;"
                                             title="Edit"
-                                            class="inline-flex items-center justify-center size-7 rounded-lg transition-colors hover:opacity-90">
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="size-3.5">
-                                                <path d="M13.488 2.513a1.75 1.75 0 0 0-2.475 0L6.75 6.774a2.75 2.75 0 0 0-.596.892l-.848 2.047a.75.75 0 0 0 .98.98l2.047-.848a2.75 2.75 0 0 0 .892-.596l4.261-4.263a1.75 1.75 0 0 0 0-2.474Z" />
-                                                <path d="M4.75 3.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h6.5c.69 0 1.25-.56 1.25-1.25V9A.75.75 0 0 1 13 9v2.25A2.75 2.75 0 0 1 10.25 14h-6.5A2.75 2.75 0 0 1 1 11.25v-6.5A2.75 2.75 0 0 1 3.75 2H6a.75.75 0 0 1 0 1.5H3.75Z" />
+                                            class="inline-flex items-center justify-center size-7 rounded-lg text-amber-600 bg-amber-50 hover:bg-amber-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-3.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
                                             </svg>
                                         </button>
-                                        <flux:button wire:click="confirmDelete({{ $user->id }})"
-                                            variant="danger" size="xs" icon="trash" title="Hapus" />
+                                        <button type="button" wire:click="confirmDelete({{ $user->id }})" title="Hapus"
+                                            class="inline-flex items-center justify-center size-7 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+                                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-3.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                            </svg>
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -98,16 +100,18 @@
                             <div class="flex gap-1.5 shrink-0 mt-0.5">
                                 <button wire:click="editUser({{ $user->id }})"
                                     type="button"
-                                    style="background-color:#fbbf24;color:#1c1917;"
                                     title="Edit"
-                                    class="inline-flex items-center justify-center size-7 rounded-lg transition-colors hover:opacity-90">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="size-3.5">
-                                        <path d="M13.488 2.513a1.75 1.75 0 0 0-2.475 0L6.75 6.774a2.75 2.75 0 0 0-.596.892l-.848 2.047a.75.75 0 0 0 .98.98l2.047-.848a2.75 2.75 0 0 0 .892-.596l4.261-4.263a1.75 1.75 0 0 0 0-2.474Z" />
-                                        <path d="M4.75 3.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h6.5c.69 0 1.25-.56 1.25-1.25V9A.75.75 0 0 1 13 9v2.25A2.75 2.75 0 0 1 10.25 14h-6.5A2.75 2.75 0 0 1 1 11.25v-6.5A2.75 2.75 0 0 1 3.75 2H6a.75.75 0 0 1 0 1.5H3.75Z" />
+                                    class="inline-flex items-center justify-center size-7 rounded-lg text-amber-600 bg-amber-50 hover:bg-amber-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-3.5">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
                                     </svg>
                                 </button>
-                                <flux:button wire:click="confirmDelete({{ $user->id }})"
-                                    variant="danger" size="xs" icon="trash" title="Hapus" />
+                                <button type="button" wire:click="confirmDelete({{ $user->id }})" title="Hapus"
+                                    class="inline-flex items-center justify-center size-7 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+                                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-3.5">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                    </svg>
+                                </button>
                             </div>
                         </div>
                         <div class="px-4 py-3">
@@ -140,9 +144,9 @@
     </div>
 
     <!-- Edit modal (pure Tailwind) -->
-    <div x-show="editingUserId !== null" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto"
+    <div x-show="editingUserId !== null" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4"
         aria-labelledby="modal-title" role="dialog" aria-modal="true">
-        <div class="flex items-end justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+        <div class="w-full max-w-lg">
             <!-- Overlay -->
             <div x-show="editingUserId !== null" x-transition:enter="ease-out duration-300"
                 x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
@@ -151,8 +155,6 @@
                 class="fixed inset-0 transition-opacity bg-zinc-900/50 backdrop-blur-sm" aria-hidden="true"
                 @click="editingUserId = null; $wire.cancelEdit()"></div>
 
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
             <!-- Modal panel -->
             <div x-show="editingUserId !== null" x-transition:enter="ease-out duration-300"
                 x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
@@ -160,7 +162,7 @@
                 x-transition:leave="ease-in duration-200"
                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                class="inline-block w-full max-w-lg p-6 sm:p-8 my-8 overflow-hidden text-left align-middle transition-all transform bg-white border border-zinc-200/70 shadow-[0_1px_2px_rgb(16,24,40,0.05),0_16px_40px_-16px_rgb(16,24,40,0.12)] rounded-3xl relative z-10">
+                class="w-full max-w-lg p-6 sm:p-8 text-left transition-all transform bg-white border border-zinc-200/70 shadow-[0_1px_2px_rgb(16,24,40,0.05),0_16px_40px_-16px_rgb(16,24,40,0.12)] rounded-3xl max-h-[calc(100vh-2rem)] overflow-y-auto relative z-10">
                 <div class="flex items-start justify-between gap-4 mb-6">
                     <div>
                         <h2 class="text-lg font-bold text-zinc-900" id="modal-title">Edit Profil Pengguna</h2>
@@ -195,33 +197,28 @@
                     </div>
 
                     <div class="flex flex-col gap-1.5">
-                        <label for="edit_role" class="text-sm font-medium text-zinc-700">Hak Akses</label>
-                        <select id="edit_role" wire:model.live="editRole" required
-                            class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-base text-zinc-900 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/15 transition outline-none @error('editRole') border-red-400 @enderror">
-                            <option value="">— Pilih hak akses —</option>
-                            <option value="direktur_bumdes">Direktur BUMDes</option>
-                            <option value="sekretaris">Sekretaris</option>
-                            <option value="bendahara">Bendahara</option>
-                            <option value="kepala_unit">Kepala Unit</option>
-                        </select>
-                        @error('editRole')
-                            <span class="text-xs text-red-600">{{ $message }}</span>
-                        @enderror
+                        <x-select-field
+                            id="edit_role"
+                            property="editRole"
+                            label="Hak Akses"
+                            :seed="$editRole"
+                            placeholder="— Pilih hak akses —"
+                            :options="['direktur_bumdes' => 'Direktur BUMDes', 'sekretaris' => 'Sekretaris', 'bendahara' => 'Bendahara', 'kepala_unit' => 'Kepala Unit']"
+                            :error="$errors->first('editRole')"
+                            live />
                     </div>
 
                     @if ($editRole === 'kepala_unit')
                         <div class="flex flex-col gap-1.5">
-                            <label for="edit_unit" class="text-sm font-medium text-zinc-700">Unit Usaha</label>
-                            <select id="edit_unit" wire:model="editBusinessUnitId"
-                                class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-base text-zinc-900 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/15 transition outline-none @error('editBusinessUnitId') border-red-400 @enderror">
-                                <option value="">— Pilih unit usaha —</option>
-                                @foreach ($units as $unit)
-                                    <option value="{{ $unit->id }}">{{ $unit->name }}</option>
-                                @endforeach
-                            </select>
-                            @error('editBusinessUnitId')
-                                <span class="text-xs text-red-600">{{ $message }}</span>
-                            @enderror
+                            <x-select-field
+                                id="edit_unit"
+                                property="editBusinessUnitId"
+                                label="Unit Usaha"
+                                :seed="$editBusinessUnitId"
+                                placeholder="— Pilih unit usaha —"
+                                nullable
+                                :options="$units->pluck('name', 'id')->all()"
+                                :error="$errors->first('editBusinessUnitId')" />
                         </div>
                     @endif
 
@@ -262,9 +259,9 @@
 
     {{-- Create user modal --}}
     @if ($showCreateModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div wire:click="closeCreate" class="absolute inset-0 bg-zinc-900/40 backdrop-blur-sm transition-opacity"></div>
-            <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden z-10 max-h-[90vh]">
+        <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+            <div wire:click="closeCreate" class="fixed inset-0 bg-zinc-900/40 backdrop-blur-sm transition-opacity"></div>
+            <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[calc(100vh-2rem)] overflow-y-auto z-10">
 
                 {{-- Modal header --}}
                 <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between gap-4 shrink-0">
@@ -287,8 +284,8 @@
                 </div>
 
                 {{-- Modal body + footer --}}
-                <form wire:submit="storeUser" class="flex flex-col overflow-y-auto">
-                <div class="px-6 py-5 flex flex-col gap-4 overflow-y-auto">
+                <form wire:submit="storeUser" class="flex flex-col">
+                <div class="px-6 py-5 flex flex-col gap-4">
                     <div class="flex flex-col gap-1.5">
                         <label for="create_name" class="text-sm font-medium text-zinc-700">Nama Lengkap</label>
                         <input id="create_name" type="text" wire:model="createName" placeholder="Masukkan nama..." required
@@ -326,33 +323,28 @@
                     </div>
 
                     <div class="flex flex-col gap-1.5">
-                        <label for="create_role" class="text-sm font-medium text-zinc-700">Hak Akses</label>
-                        <select id="create_role" wire:model.live="createRole" required
-                            class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors bg-white @error('createRole') border-red-400 @enderror">
-                            <option value="">— Pilih hak akses —</option>
-                            <option value="direktur_bumdes">Direktur BUMDes</option>
-                            <option value="sekretaris">Sekretaris</option>
-                            <option value="bendahara">Bendahara</option>
-                            <option value="kepala_unit">Kepala Unit</option>
-                        </select>
-                        @error('createRole')
-                            <p class="text-xs text-red-600">{{ $message }}</p>
-                        @enderror
+                        <x-select-field
+                            id="create_role"
+                            property="createRole"
+                            label="Hak Akses"
+                            :seed="$createRole"
+                            placeholder="— Pilih hak akses —"
+                            :options="['direktur_bumdes' => 'Direktur BUMDes', 'sekretaris' => 'Sekretaris', 'bendahara' => 'Bendahara', 'kepala_unit' => 'Kepala Unit']"
+                            :error="$errors->first('createRole')"
+                            live />
                     </div>
 
                     @if ($createRole === 'kepala_unit')
                         <div class="flex flex-col gap-1.5">
-                            <label for="create_unit" class="text-sm font-medium text-zinc-700">Unit Usaha</label>
-                            <select id="create_unit" wire:model="createBusinessUnitId"
-                                class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors bg-white @error('createBusinessUnitId') border-red-400 @enderror">
-                                <option value="">— Pilih unit usaha —</option>
-                                @foreach ($units as $unit)
-                                    <option value="{{ $unit->id }}">{{ $unit->name }}</option>
-                                @endforeach
-                            </select>
-                            @error('createBusinessUnitId')
-                                <p class="text-xs text-red-600">{{ $message }}</p>
-                            @enderror
+                            <x-select-field
+                                id="create_unit"
+                                property="createBusinessUnitId"
+                                label="Unit Usaha"
+                                :seed="$createBusinessUnitId"
+                                placeholder="— Pilih unit usaha —"
+                                nullable
+                                :options="$units->pluck('name', 'id')->all()"
+                                :error="$errors->first('createBusinessUnitId')" />
                         </div>
                     @endif
                 </div>

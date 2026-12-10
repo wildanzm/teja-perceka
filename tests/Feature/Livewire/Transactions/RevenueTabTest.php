@@ -70,3 +70,31 @@ test('the BUMDes scope reports journal totals instead of category rows', functio
         ->and($data['unitTotalExpense'])->toBe(40_000.0)
         ->and($data['netIncome'])->toBe(-40_000.0);
 });
+
+test('an unknown mode is normalized without mutating the reactive prop', function () {
+    // The props are #[Reactive], so writing to them from this component throws
+    // "Cannot mutate reactive prop" and locks the parent's filter card up.
+    // An unknown mode falls back to 'daily', which is the resolved label shown.
+    Livewire::test(RevenueTab::class, [
+        'unitId' => 'bumdes',
+        'mode' => 'bogus',
+        'month' => '2026-09',
+    ])
+        ->assertOk()
+        ->assertSet('mode', 'bogus')
+        ->assertSee('Periode:');
+});
+
+test('a unit head stays scoped to their own unit without mutating the reactive prop', function () {
+    $unit = BusinessUnit::where('code', 'TPS')->firstOrFail();
+
+    $this->actingAs(createUserWithRole('kepala_unit', $unit));
+
+    Livewire::test(RevenueTab::class, [
+        'unitId' => 'all',
+        'mode' => 'monthly',
+        'month' => '2026-09',
+    ])
+        ->assertOk()
+        ->assertSet('unitId', 'all');
+});

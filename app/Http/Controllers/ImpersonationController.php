@@ -63,6 +63,16 @@ class ImpersonationController extends Controller
         $adminId = $request->session()->pull('impersonator_id');
         $admin = User::findOrFail($adminId);
 
+        // An administrator who was deactivated or demoted while impersonating
+        // must not regain a session through the stop endpoint.
+        if (! $admin->is_active || ! $admin->hasRole('super_admin')) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('error', 'Sesi administrator tidak lagi valid.');
+        }
+
         // Record activity log
         ActivityLog::log(
             'impersonate_stop',

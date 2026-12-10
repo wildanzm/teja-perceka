@@ -4,6 +4,7 @@ namespace App\Livewire\Transactions;
 
 use App\Models\BusinessUnit;
 use App\Support\SafeDates;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +19,16 @@ class HistoryRecap extends Component
     /** Which page this component renders: the 'revenue' recap or the 'journal' ledger. */
     public string $view = 'revenue';
 
-    public $unit_id = null;
+    /**
+     * Every period mode the filter card offers. The mode is URL-writable, so
+     * anything else is collapsed to 'daily' instead of being passed down to
+     * the child tabs, which can only read their reactive props.
+     *
+     * @var list<string>
+     */
+    private const MODES = ['daily', 'weekly', 'monthly', 'semester', 'yearly'];
+
+    public mixed $unit_id = null;
 
     #[Url(as: 'periode')]
     public string $mode = 'daily';
@@ -45,7 +55,7 @@ class HistoryRecap extends Component
 
     public string $sortDirection = 'asc';
 
-    public string $sortOption = 'date-asc';
+    public string $sortOption = 'transaction_date-asc';
 
     /** Journal tab view: 'summary' (aggregated) or 'detailed' (per voucher). */
     public string $viewMode = 'detailed';
@@ -86,9 +96,14 @@ class HistoryRecap extends Component
     {
         $this->view = request()->routeIs('journal.index') ? 'journal' : 'revenue';
 
+        // Clamp a mode that arrived through the URL (?periode=...) before it is
+        // handed to the child tabs as a read-only reactive prop.
+        $this->mode = in_array($this->mode, self::MODES, true) ? $this->mode : 'daily';
+
         $user = Auth::user();
 
         if ($user->hasRole('kepala_unit')) {
+            abort_unless($user->business_unit_id, 403, 'Akses ditolak.');
             $this->unit_id = $user->business_unit_id;
         } elseif (empty($this->unit_id)) {
             $this->unit_id = 'bumdes';
@@ -140,11 +155,6 @@ class HistoryRecap extends Component
         $this->year = (string) SafeDates::year($this->year);
     }
 
-    private function isWeeklyUnit(?BusinessUnit $unit): bool
-    {
-        return $unit && $unit->input_frequency === 'weekly';
-    }
-
     #[Computed]
     public function units(): Collection
     {
@@ -159,27 +169,28 @@ class HistoryRecap extends Component
 
     public function updatedMode(): void
     {
-        // No overrides needed
+        // The mode is URL-writable (?periode=...), so an unknown value is
+        // collapsed back to a real one. The child tabs receive it as a
+        // read-only reactive prop and cannot repair it themselves.
+        $this->mode = in_array($this->mode, self::MODES, true) ? $this->mode : 'daily';
     }
 
-    public function updatingUnitId($value): void
+    public function updatingUnitId(mixed $value): void
     {
         $user = Auth::user();
-        if ($user && $user->hasRole('kepala_unit') && $value !== $user->business_unit_id) {
+
+        if ($user?->hasRole('kepala_unit') && $value !== $user->business_unit_id) {
             abort(403, 'Unauthorized');
         }
     }
 
-    public function updatedUnitId(): void
+    public function render(): View
     {
-        // No overrides needed
-    }
-
-    public function render()
-    {
-        // Security Fallback: Ensure kepala_unit cannot manipulate unit_id state via browser
+        // Security fallback: a unit head can only ever read their own unit.
         $user = Auth::user();
-        if ($user && $user->hasRole('kepala_unit') && $this->unit_id !== $user->business_unit_id) {
+
+        if ($user?->hasRole('kepala_unit')) {
+            abort_unless($user->business_unit_id, 403, 'Akses ditolak.');
             $this->unit_id = $user->business_unit_id;
         }
 

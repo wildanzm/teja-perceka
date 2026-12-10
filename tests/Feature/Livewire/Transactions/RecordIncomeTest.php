@@ -12,6 +12,27 @@ beforeEach(function () {
     $this->revenue = Account::where('code', '4-2000')->firstOrFail();
 });
 
+test('date filters render localized values and preserve the flatpickr DOM across updates', function () {
+    $date = Carbon::today()->subDays(1);
+    $month = $date->copy()->startOfMonth();
+
+    $dailyHtml = Livewire::test(RecordIncome::class)
+        ->set('filterDate', $date->format('Y-m-d'))
+        ->html();
+
+    $monthlyHtml = Livewire::test(RecordIncome::class)
+        ->set('filterMode', 'monthly')
+        ->set('filterMonth', $month->format('Y-m'))
+        ->html();
+
+    expect($dailyHtml)->toContain($date->translatedFormat('d F Y'))
+        ->toContain('wire:key="date-field-filter-date" wire:ignore')
+        ->not->toContain('wire:ignore class="sr-only"')
+        ->and($monthlyHtml)->toContain($month->translatedFormat('F Y'))
+        ->toContain('wire:key="date-field-filter-month" wire:ignore')
+        ->not->toContain('wire:ignore class="sr-only"');
+});
+
 test('treasurer records BUMDes income as a balanced journal', function () {
     Livewire::test(RecordIncome::class)
         ->set('transactionDate', '2026-09-10')

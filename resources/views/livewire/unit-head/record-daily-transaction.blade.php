@@ -72,15 +72,17 @@
                 Periode Transaksi
             </h2>
 
-            <x-date-field
-                id="transaction_date"
-                property="transactionDate"
-                label="Tanggal Input"
-                max-today
-                live
-                input-class="text-base w-full rounded-xl border-2 border-brand-500 px-3.5 py-2.5 text-zinc-900 focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/20 transition-colors shadow-sm cursor-pointer"
-                :error="$errors->first('transactionDate')"
-                describe-id="transaction-date-error" />
+            <div class="w-full min-w-0 sm:max-w-[24rem]">
+                <x-date-field
+                    id="transaction_date"
+                    property="transactionDate"
+                    :seed="$transactionDate"
+                    label="Tanggal Input"
+                    max-today
+                    live
+                    :error="$errors->first('transactionDate')"
+                    describe-id="transaction-date-error" />
+            </div>
         </div>
 
         @if ($alreadySubmitted && !$isEditing)
@@ -142,7 +144,7 @@
 
                             @if ($input['type'] === 'harga_x_qty' || $input['type'] === 'tahunan')
                                 <div class="flex flex-col sm:flex-row gap-4 sm:items-center">
-                                    <div class="w-full sm:w-1/2">
+                                    <div class="w-full sm:w-96">
                                         <input type="number" id="category-input-{{ $id }}" inputmode="numeric" placeholder="Jumlah"
                                             wire:model.live.debounce.300ms="inputs.{{ $id }}.quantity"
                                             aria-invalid="{{ $errors->has("inputs.{$id}.quantity") ? 'true' : 'false' }}"
@@ -153,7 +155,7 @@
                                             <p id="category-error-{{ $id }}" class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
                                         @enderror
                                     </div>
-                                    <div class="w-full sm:w-1/2 sm:text-right">
+                                    <div class="w-full sm:flex-1 sm:text-right">
                                         <div class="text-xs text-zinc-500 mb-1 font-medium uppercase tracking-wider">
                                             Subtotal</div>
                                         <div class="text-lg font-semibold text-brand-700">
@@ -178,7 +180,7 @@
                                 </div>
                             @elseif ($input['type'] === 'bebas')
                                 <div class="flex flex-col gap-1.5">
-                                    <div class="w-full relative">
+                                    <div class="w-full sm:w-96 relative">
                                         <span
                                             class="absolute inset-y-0 left-0 flex items-center pl-4 text-zinc-500 font-medium pointer-events-none">Rp</span>
                                         <input type="text" id="category-input-{{ $id }}" inputmode="numeric" data-rupiah placeholder="0"

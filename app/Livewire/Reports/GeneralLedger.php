@@ -260,6 +260,10 @@ class GeneralLedger extends Component
                                     ->whereNull('business_unit_id');
                             });
                     });
+                } elseif ($this->unit_id === 'all') {
+                    // "Semua Unit Usaha": every unit journal. BUMDes-only vouchers carry no
+                    // business_unit_id, so they are excluded here on purpose.
+                    $currentQuery->whereNotNull('business_unit_id');
                 } elseif ($this->unit_id && is_numeric($this->unit_id)) {
                     $currentQuery->where('business_unit_id', (int) $this->unit_id);
                 } else {

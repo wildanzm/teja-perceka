@@ -6,99 +6,114 @@
     <div class="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-sm flex flex-col gap-5">
         
         @unless($this->isKepalaUnit)
-            <div class="flex flex-col gap-1.5">
-                <label class="text-sm font-medium text-zinc-700">Unit Usaha</label>
-                <select wire:model.live.debounce.250ms="unit_id"
-                    class="w-full sm:max-w-xs rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
-                    <option value="">Semua Unit</option>
-                    @foreach($this->units as $u)
-                        <option value="{{ $u->id }}">{{ $u->name }}</option>
-                    @endforeach
-                </select>
+            <div class="w-full min-w-0 sm:max-w-[24rem]">
+                <x-select-field
+                    id="rev-unit"
+                    property="unit_id"
+                    label="Unit Usaha"
+                    :seed="$unit_id"
+                    nullable
+                    :options="['' => 'Semua Unit'] + $this->units->pluck('name', 'id')->all()"
+                    live />
             </div>
         @endunless
 
-        <div class="flex flex-col md:flex-row gap-5 md:items-end">
+        <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] sm:gap-5">
             {{-- Mode selector --}}
-            <div class="flex flex-col gap-1.5 w-full md:w-auto">
-                <label class="text-sm font-medium text-zinc-700">Periode</label>
-                <select wire:model.live.debounce.250ms="mode"
-                    class="w-full sm:min-w-40 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
-                    @if(!$this->isDailyDisabled)
-                        <option value="daily">Harian</option>
-                    @endif
-                    <option value="weekly">Mingguan</option>
-                    <option value="monthly">Bulanan</option>
-                    <option value="semester">Semester</option>
-                    <option value="yearly">Tahunan</option>
-                </select>
+            <div class="min-w-0">
+                <x-select-field
+                    id="rev-mode"
+                    property="mode"
+                    label="Periode"
+                    :seed="$mode"
+                    :options="($this->isDailyDisabled ? [] : ['daily' => 'Harian']) + ['weekly' => 'Mingguan', 'monthly' => 'Bulanan', 'semester' => 'Semester', 'yearly' => 'Tahunan']"
+                    live />
             </div>
 
-            {{-- Date/period picker --}}
-            <div class="flex flex-col gap-1.5 w-full md:w-auto md:min-w-48">
-                <label class="text-sm font-medium text-zinc-700">Pilih {{ ucfirst($mode) }}</label>
-                
-                @if($mode === 'daily')
+            {{-- Period picker. Each mode renders its own keyed root so the morph
+                 swaps the whole control instead of leaving a stale Alpine branch
+                 behind. --}}
+            @if($mode === 'daily')
+                <div class="min-w-0" wire:key="rev-picker-daily">
                     <x-date-field
                         id="rev-date"
                         property="transactionDate"
-                        label-class="hidden"
+                        :seed="$transactionDate"
+                        label="Pilih Tanggal"
                         max-today
                         live />
-                @elseif($mode === 'weekly')
+                </div>
+            @elseif($mode === 'weekly')
+                <div class="min-w-0" wire:key="rev-picker-weekly">
                     @php $isWeekly = $this->selectedUnit && $this->selectedUnit->input_frequency === 'weekly'; @endphp
                     @if($isWeekly)
-                        <select wire:model.live.debounce.250ms="week" class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
-                            @forelse($this->availableWeeks as $week)
-                                <option value="{{ $week->transaction_date->format('Y-m-d') }}">{{ $week->transaction_date->translatedFormat('d M') }} - {{ $week->end_date->translatedFormat('d M Y') }}</option>
-                            @empty
-                                <option value="">Belum ada input</option>
-                            @endforelse
-                        </select>
-                    @else
-                        <x-date-field
+                        <x-select-field
                             id="rev-week"
                             property="week"
-                            label-class="hidden"
+                            :seed="$week"
+                            label="Pilih Minggu"
+                            :options="$this->availableWeeks->isEmpty()
+                                ? ['' => 'Belum ada input']
+                                : $this->availableWeeks->mapWithKeys(fn ($week) => [$week->transaction_date->format('Y-m-d') => $week->transaction_date->translatedFormat('d M').' - '.$week->end_date->translatedFormat('d M Y')])->all()"
+                            live />
+                    @else
+                        <x-date-field
+                            id="rev-week-picker"
+                            property="week"
+                            :seed="$week"
+                            label="Pilih Minggu"
                             max-today
                             live />
                     @endif
-
-                @elseif($mode === 'monthly')
+                </div>
+            @elseif($mode === 'monthly')
+                <div class="min-w-0" wire:key="rev-picker-monthly">
                     <x-date-field
                         id="rev-month"
                         property="month"
+                        :seed="$month"
                         mode="month"
-                        label-class="hidden"
+                        label="Pilih Bulan"
                         max-today
                         live />
-
-                @elseif($mode === 'semester')
-                    <div class="flex items-center gap-2">
-                        <select wire:model.live.debounce.250ms="semester" aria-label="Semester"
-                            class="w-full min-w-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                            <option value="1">Semester 1 (Jan - Jun)</option>
-                            @if (\App\Support\SafeDates::canOpenSemester2())
-                                <option value="2">Semester 2 (Jul - Des)</option>
-                            @endif
-                        </select>
-                        <select id="revenue-semester-year" wire:model.live.debounce.500ms="semesterYear" aria-label="Tahun semester"
-                            class="w-24 shrink-0 rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                            @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
-                                <option value="{{ $year }}">{{ $year }}</option>
-                            @endfor
-                        </select>
+                </div>
+            @elseif($mode === 'semester')
+                <div class="min-w-0" wire:key="rev-picker-semester">
+                    <div class="grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] items-end gap-2">
+                        <div class="min-w-0">
+                            <x-select-field
+                                id="revenue-semester"
+                                property="semester"
+                                :seed="$semester"
+                                label="Semester"
+                                value-class="whitespace-nowrap"
+                                :options="['1' => 'Semester 1'] + (\App\Support\SafeDates::canOpenSemester2() ? ['2' => 'Semester 2'] : [])"
+                                live />
+                        </div>
+                        <div class="min-w-0">
+                            <x-date-field
+                                id="revenue-semester-year"
+                                property="semesterYear"
+                                :seed="$semesterYear"
+                                mode="year"
+                                label="Tahun"
+                                live
+                                max-today />
+                        </div>
                     </div>
-
-                @elseif($mode === 'yearly')
-                    <select wire:model.live.debounce.500ms="year"
-                        class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 px-3.5 py-2.5 text-sm leading-5 h-11 shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors cursor-pointer">
-                        @for ($year = (int) date('Y'); $year >= (int) date('Y') - 5; $year--)
-                            <option value="{{ $year }}">{{ $year }}</option>
-                        @endfor
-                    </select>
-                @endif
-            </div>
+                </div>
+            @elseif($mode === 'yearly')
+                <div class="min-w-0" wire:key="rev-picker-yearly">
+                    <x-date-field
+                        id="rev-year"
+                        property="year"
+                        :seed="$year"
+                        mode="year"
+                        label="Pilih Tahun"
+                        max-today
+                        live />
+                </div>
+            @endif
         </div>
     </div>
 
@@ -119,7 +134,9 @@
             </div>
         </div>
         <div class="hidden sm:block opacity-20 shrink-0">
-            <flux:icon.banknotes class="w-24 h-24" />
+            <svg class="w-24 h-24" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a68.25 68.25 0 0 0-6.75.354m-3 1.146H3.75m2.25-7.5h10.5m-10.5 3h10.5" />
+            </svg>
         </div>
     </div>
 
@@ -127,14 +144,20 @@
     @if($data['isEmpty'])
         <div class="bg-white rounded-2xl border-2 border-dashed border-zinc-200 p-8 sm:p-12 text-center mt-2 flex flex-col items-center justify-center min-h-[300px] min-w-0">
             <div class="bg-zinc-100 text-zinc-400 p-4 rounded-full mb-4 inline-block">
-                <flux:icon.document-magnifying-glass class="w-8 h-8" />
+                <svg class="w-8 h-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                </svg>
             </div>
             <h3 class="text-lg font-bold text-zinc-900 mb-2">Belum Ada Transaksi</h3>
             <p class="text-zinc-500 text-sm max-w-md mx-auto mb-6">{{ $data['emptyMessage'] }}</p>
             @if($this->isKepalaUnit)
-                <flux:button variant="primary" icon="plus" href="{{ route('unit.record-transaction') }}">
+                <a href="{{ route('unit.record-transaction') }}"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-brand-600 rounded-xl hover:bg-brand-700 transition-colors shadow-sm">
+                    <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
                     Catat Pendapatan Baru
-                </flux:button>
+                </a>
             @endif
         </div>
     @else
@@ -148,7 +171,9 @@
                 <div class="mb-8 min-w-0">
                     @if($isKonsolidasi)
                         <div class="flex items-center gap-2 mb-4 px-1 min-w-0">
-                            <flux:icon.building-storefront class="w-5 h-5 text-zinc-400 shrink-0" />
+                            <svg class="w-5 h-5 text-zinc-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614m-16.5 0a3.004 3.004 0 0 1-.621-4.72l1.189-1.19A1.5 1.5 0 0 1 5.378 3h13.243a1.5 1.5 0 0 1 1.06.44l1.19 1.189a3 3 0 0 1-.621 4.72M6.75 18h3.75a.75.75 0 0 0 .75-.75V13.5a.75.75 0 0 0-.75-.75H6.75a.75.75 0 0 0-.75.75v3.75c0 .414.336.75.75.75Z" />
+                            </svg>
                             <h3 class="text-base font-bold text-zinc-800 uppercase tracking-wide truncate">{{ $unitName }}</h3>
                             <div class="flex-grow h-px bg-zinc-200 ml-2"></div>
                         </div>
