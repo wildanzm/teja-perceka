@@ -70,7 +70,7 @@ class Profile extends Component
         try {
             $validated = $this->validate($this->profileRules($user->id));
         } catch (ValidationException $e) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
 
             throw $e;
         }
@@ -85,7 +85,7 @@ class Profile extends Component
 
         $this->reset('showProfileModal');
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Profil berhasil diperbarui.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Profil berhasil diperbarui.');
     }
 
     /**
@@ -103,7 +103,7 @@ class Profile extends Component
 
         $user->sendEmailVerificationNotification();
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: __('A new verification link has been sent to your email address.'));
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: __('A new verification link has been sent to your email address.'));
     }
 
     #[Computed]

@@ -90,7 +90,7 @@ class ManageUnitAccounts extends Component
                 'createBusinessUnitId' => 'unit usaha',
             ]);
         } catch (ValidationException $e) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
 
             throw $e;
         }
@@ -106,7 +106,7 @@ class ManageUnitAccounts extends Component
 
         $this->closeCreate();
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Akun Kepala Unit berhasil ditambahkan.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Akun Kepala Unit berhasil ditambahkan.');
     }
 
     public function openEdit(int $userId): void
@@ -143,7 +143,7 @@ class ManageUnitAccounts extends Component
                 'editPassword' => 'password baru',
             ]);
         } catch (ValidationException $e) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
 
             throw $e;
         }
@@ -164,7 +164,7 @@ class ManageUnitAccounts extends Component
 
         $this->closeModal();
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Data akun berhasil diperbarui.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Data akun berhasil diperbarui.');
     }
 
     public function confirmDelete(int $userId): void
@@ -183,7 +183,7 @@ class ManageUnitAccounts extends Component
         $user = $this->manageableUsers()->findOrFail($this->deleteId);
 
         if ($user->id === Auth::id()) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal', text: 'Tidak dapat menghapus akun sendiri.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal', text: 'Tidak dapat menghapus akun sendiri.');
             $this->reset(['showDeleteModal', 'deleteId']);
 
             return;
@@ -193,7 +193,7 @@ class ManageUnitAccounts extends Component
 
         $this->reset(['showDeleteModal', 'deleteId']);
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Akun Kepala Unit berhasil dihapus.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Akun Kepala Unit berhasil dihapus.');
     }
 
     public function render()

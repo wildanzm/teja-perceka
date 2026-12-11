@@ -19,7 +19,7 @@ test('treasurer can create an asset', function () {
         ->set('price', '7.500.000')
         ->call('save')
         ->assertHasNoErrors()
-        ->assertDispatched('swal-alert', icon: 'success');
+        ->assertDispatched('toast', icon: 'success');
 
     expect(Asset::where('name', 'Laptop Operasional')->value('price'))->toBe(7_500_000.0);
 });

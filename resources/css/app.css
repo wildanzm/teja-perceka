@@ -3,7 +3,12 @@
 @import "tailwindcss";
 @import "../../vendor/livewire/flux/dist/flux.css";
 
+/* The app is light-only: never let the OS colour scheme flip Flux components
+   to their dark variants. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../views';
+@source '../js';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';

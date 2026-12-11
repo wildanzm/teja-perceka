@@ -9,36 +9,17 @@
         <p class="text-sm text-zinc-500">Selamat datang kembali, {{ $name }}. Anda akan dialihkan ke dashboard. <a href="{{ $next }}" class="font-medium text-brand-600 hover:underline">Klik di sini jika tidak dialihkan</a></p>
     </div>
 
-    <script id="login-success-swal">
-        const loginNext = @json($next);
-        const loginName = @json($name);
-        function goNext() {
-            window.location.href = loginNext;
-        }
-        (function waitForSwal(attempts) {
-            if (window.Swal) {
-                window.Swal.fire({
-                    icon: 'success',
-                    title: 'Login Berhasil!',
-                    text: 'Selamat datang kembali, ' + loginName + '!',
-                    timer: 2500,
-                    timerProgressBar: true,
-                    showConfirmButton: false,
-                    customClass: {
-                        popup: 'rounded-2xl shadow-2xl font-sans',
-                        title: 'text-zinc-900 font-semibold',
-                        htmlContainer: 'text-zinc-600',
-                        timerProgressBar: 'bg-amber-400',
-                    },
-                }).then(goNext);
-                setTimeout(goNext, 3000);
-                return;
-            }
-            if (attempts > 0) {
-                setTimeout(() => waitForSwal(attempts - 1), 100);
-            } else {
-                goNext();
-            }
-        })(120);
+    <script id="login-success-toast">
+        document.addEventListener('DOMContentLoaded', () => {
+            window.toast?.({
+                icon: 'success',
+                title: 'Login Berhasil!',
+                text: 'Selamat datang kembali, ' + @json($name) + '!',
+            });
+
+            window.setTimeout(() => {
+                window.location.href = @json($next);
+            }, 2500);
+        }, { once: true });
     </script>
 </x-layouts::auth.split>

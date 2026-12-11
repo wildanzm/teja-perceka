@@ -22,7 +22,7 @@ test('regenerating replaces the stored recovery codes', function () {
     $component = Livewire::test(RecoveryCodes::class)
         ->call('regenerateRecoveryCodes')
         ->assertHasNoErrors()
-        ->assertDispatched('swal-alert', icon: 'success');
+        ->assertDispatched('toast', icon: 'success');
 
     $codes = $component->get('recoveryCodes');
 

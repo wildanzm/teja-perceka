@@ -116,14 +116,14 @@ class ManageRevenue extends Component
 
         if ($newPrice <= 0) {
             $this->addError('prices.'.$categoryId, 'Harga harus berupa angka positif.');
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Harga harus berupa angka positif.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Harga harus berupa angka positif.');
 
             return;
         }
 
         if ($newPrice > self::MAX_PRICE) {
             $this->addError('prices.'.$categoryId, 'Harga melebihi batas wajar.');
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Harga melebihi batas wajar.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Harga melebihi batas wajar.');
 
             return;
         }
@@ -132,7 +132,7 @@ class ManageRevenue extends Component
 
         if ($newPrice === $oldPrice) {
             $this->addError('prices.'.$categoryId, 'Harga tidak berubah.');
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Harga tidak berubah.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Harga tidak berubah.');
 
             return;
         }
@@ -151,7 +151,7 @@ class ManageRevenue extends Component
         });
 
         session()->flash('success_'.$categoryId, 'Harga berhasil diperbarui!');
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Harga berhasil diperbarui!');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Harga berhasil diperbarui!');
         $this->prices[$categoryId] = self::formatRupiah($newPrice);
         $this->resetErrorBag();
     }
@@ -209,7 +209,7 @@ class ManageRevenue extends Component
                 }
             }
 
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: $validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: $validator->errors()->first());
 
             return;
         }
@@ -220,7 +220,7 @@ class ManageRevenue extends Component
 
         if (! $account) {
             $this->addError('categoryAccountId', 'Pilih akun pendapatan untuk kategori ini.');
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Pilih akun pendapatan untuk kategori ini.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Pilih akun pendapatan untuk kategori ini.');
 
             return;
         }
@@ -232,7 +232,7 @@ class ManageRevenue extends Component
 
         if ($duplicate) {
             $this->addError('categoryName', 'Nama kategori sudah ada di unit ini.');
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Nama kategori sudah ada di unit ini.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Nama kategori sudah ada di unit ini.');
 
             return;
         }
@@ -269,7 +269,7 @@ class ManageRevenue extends Component
 
         $this->notifyPriceRoles($notifyMessage);
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: "Kategori \"{$this->categoryName}\" berhasil ditambahkan!");
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: "Kategori \"{$this->categoryName}\" berhasil ditambahkan!");
 
         // Reset the form
         $this->reset(['categoryName', 'categoryPrice', 'categoryAccountId']);
@@ -318,7 +318,7 @@ class ManageRevenue extends Component
                 }
             }
 
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: $validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: $validator->errors()->first());
 
             return;
         }
@@ -329,7 +329,7 @@ class ManageRevenue extends Component
 
         if (! $account) {
             $this->addError('editCategoryAccountId', 'Pilih akun pendapatan.');
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Pilih akun pendapatan.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Pilih akun pendapatan.');
 
             return;
         }
@@ -341,7 +341,7 @@ class ManageRevenue extends Component
 
         if ($duplicate) {
             $this->addError('editCategoryName', 'Nama kategori sudah ada di unit ini.');
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Nama kategori sudah ada di unit ini.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Nama kategori sudah ada di unit ini.');
 
             return;
         }
@@ -365,7 +365,7 @@ class ManageRevenue extends Component
             );
         }
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Kategori berhasil diperbarui!');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Kategori berhasil diperbarui!');
 
         $this->showEditModal = false;
         $this->reset(['editId', 'editCategoryName', 'editCategoryType', 'editCategoryAccountId']);
@@ -397,7 +397,7 @@ class ManageRevenue extends Component
         $isUsed = TransactionItem::where('transaction_category_id', $this->deleteId)->exists();
 
         if ($isUsed) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menghapus', text: 'Kategori tidak bisa dihapus karena sudah dipakai dalam history transaksi!');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menghapus', text: 'Kategori tidak bisa dihapus karena sudah dipakai dalam history transaksi!');
             $this->showDeleteModal = false;
 
             return;
@@ -405,7 +405,7 @@ class ManageRevenue extends Component
 
         $id = $this->deleteId;
         $category->delete();
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Kategori berhasil dihapus!');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Kategori berhasil dihapus!');
 
         unset($this->prices[$id]);
         $this->loadPrices();

@@ -212,7 +212,7 @@ class RecordIncome extends Component
 
         if ($validItems === []) {
             $this->addError('items', 'Minimal satu item pendapatan dengan nominal valid harus diisi.');
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Minimal satu item pendapatan dengan nominal valid harus diisi.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Minimal satu item pendapatan dengan nominal valid harus diisi.');
 
             return;
         }
@@ -268,17 +268,17 @@ class RecordIncome extends Component
             });
         } catch (\RuntimeException $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: $e->getMessage());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: $e->getMessage());
 
             return;
         } catch (\Throwable $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Terjadi kesalahan saat menyimpan data pendapatan.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Terjadi kesalahan saat menyimpan data pendapatan.');
 
             return;
         }
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Pendapatan BUMDes berhasil dicatat!');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Pendapatan BUMDes berhasil dicatat!');
 
         $this->reset(['items', 'totalIncome']);
         $this->transactionDate = Carbon::today()->format('Y-m-d');
@@ -440,12 +440,12 @@ class RecordIncome extends Component
             });
         } catch (\RuntimeException $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal memperbarui', text: $e->getMessage());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal memperbarui', text: $e->getMessage());
 
             return;
         } catch (\Throwable $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal memperbarui', text: 'Terjadi kesalahan saat memperbarui data pendapatan.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal memperbarui', text: 'Terjadi kesalahan saat memperbarui data pendapatan.');
 
             return;
         }
@@ -453,7 +453,7 @@ class RecordIncome extends Component
         $this->showEditModal = false;
         $this->reset(['editingJournalId', 'editAccountId', 'editDescription', 'editAmount', 'editDate']);
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Data pendapatan berhasil diperbarui.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Data pendapatan berhasil diperbarui.');
     }
 
     public function confirmDelete(int $journalId): void
@@ -514,7 +514,7 @@ class RecordIncome extends Component
                 });
             } catch (\Throwable $e) {
                 report($e);
-                $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menghapus', text: 'Terjadi kesalahan saat menghapus data pendapatan.');
+                $this->dispatch('toast', icon: 'error', title: 'Gagal menghapus', text: 'Terjadi kesalahan saat menghapus data pendapatan.');
 
                 return;
             }
@@ -524,7 +524,7 @@ class RecordIncome extends Component
         $this->deletingJournalId = null;
 
         if ($deleted) {
-            $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Data pendapatan berhasil dihapus.');
+            $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Data pendapatan berhasil dihapus.');
         }
     }
 

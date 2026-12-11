@@ -565,7 +565,7 @@ class ProfitAllocation extends Component
     private function guardNotLocked(): bool
     {
         if ($this->isLocked) {
-            $this->dispatch('swal-alert', icon: 'warning', title: 'Alokasi Terkunci', text: 'Jurnal alokasi periode ini sudah ditetapkan. Batalkan jurnal terlebih dahulu untuk mengubah pos alokasi.');
+            $this->dispatch('toast', icon: 'warning', title: 'Alokasi Terkunci', text: 'Jurnal alokasi periode ini sudah ditetapkan. Batalkan jurnal terlebih dahulu untuk mengubah pos alokasi.');
 
             return false;
         }
@@ -670,7 +670,7 @@ class ProfitAllocation extends Component
             ]);
         } catch (ValidationException $e) {
             $this->formAmount = $originalAmount;
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
 
             throw $e;
         }
@@ -719,7 +719,7 @@ class ProfitAllocation extends Component
         });
 
         $this->closeModal();
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: $isEdit ? 'Baris alokasi berhasil diperbarui untuk periode ini.' : 'Baris alokasi berhasil ditambahkan untuk periode ini.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: $isEdit ? 'Baris alokasi berhasil diperbarui untuk periode ini.' : 'Baris alokasi berhasil ditambahkan untuk periode ini.');
 
         // Added, edited and renamed rows change allocationRows and every total derived
         // from it, so the table must be rebuilt in this same response.
@@ -745,7 +745,7 @@ class ProfitAllocation extends Component
         );
 
         if (! $exists) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal', text: 'Pos alokasi tidak ditemukan pada periode ini.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal', text: 'Pos alokasi tidak ditemukan pada periode ini.');
 
             return;
         }
@@ -791,7 +791,7 @@ class ProfitAllocation extends Component
             ]);
         });
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Baris alokasi berhasil dihapus dari periode ini.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Baris alokasi berhasil dihapus dari periode ini.');
 
         $this->showDeleteModal = false;
         $this->deleteDescription = null;
@@ -810,13 +810,13 @@ class ProfitAllocation extends Component
         }
 
         if ($this->currentClosing) {
-            $this->dispatch('swal-alert', icon: 'warning', title: 'Sudah Diterapkan', text: 'Alokasi laba untuk periode ini sudah pernah diterapkan ke jurnal.');
+            $this->dispatch('toast', icon: 'warning', title: 'Sudah Diterapkan', text: 'Alokasi laba untuk periode ini sudah pernah diterapkan ke jurnal.');
 
             return;
         }
 
         if ($this->netIncome <= 0) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Laba Tidak Memenuhi', text: 'Laba bersih periode ini nihil atau minus, tidak dapat dilakukan alokasi.');
+            $this->dispatch('toast', icon: 'error', title: 'Laba Tidak Memenuhi', text: 'Laba bersih periode ini nihil atau minus, tidak dapat dilakukan alokasi.');
 
             return;
         }
@@ -824,13 +824,13 @@ class ProfitAllocation extends Component
         $allRows = $this->deductionRows->concat($this->adArtRows)->filter(fn ($r) => (float) $r['amount'] > 0)->values();
 
         if ($allRows->isEmpty()) {
-            $this->dispatch('swal-alert', icon: 'warning', title: 'Alokasi Kosong', text: 'Tidak ada pos alokasi laba dengan nilai lebih dari 0.');
+            $this->dispatch('toast', icon: 'warning', title: 'Alokasi Kosong', text: 'Tidak ada pos alokasi laba dengan nilai lebih dari 0.');
 
             return;
         }
 
         if ($this->totalAllocated > $this->netIncome) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Alokasi Melebihi Laba', text: 'Total nilai alokasi melebihi total laba bersih yang tersedia.');
+            $this->dispatch('toast', icon: 'error', title: 'Alokasi Melebihi Laba', text: 'Total nilai alokasi melebihi total laba bersih yang tersedia.');
 
             return;
         }
@@ -846,7 +846,7 @@ class ProfitAllocation extends Component
         $outflowRows = $allRows->where('flow_type', 'outflow')->filter(fn ($r) => ! empty($r['account_id']))->values();
 
         if ($outflowRows->isEmpty()) {
-            $this->dispatch('swal-alert', icon: 'warning', title: 'Tidak Ada Akun', text: 'Tidak ada pos penyaluran laba yang memiliki akun COA untuk dijurnal.');
+            $this->dispatch('toast', icon: 'warning', title: 'Tidak Ada Akun', text: 'Tidak ada pos penyaluran laba yang memiliki akun COA untuk dijurnal.');
 
             return;
         }
@@ -928,17 +928,17 @@ class ProfitAllocation extends Component
             });
 
             $this->showClosingConfirmModal = false;
-            $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil Diterapkan', text: 'Jurnal otomatis alokasi laba berhasil dibuat dan disinkronkan ke buku besar.');
+            $this->dispatch('toast', icon: 'success', title: 'Berhasil Diterapkan', text: 'Jurnal otomatis alokasi laba berhasil dibuat dan disinkronkan ke buku besar.');
 
             // A closing now exists: isLocked/currentClosing must flip in this response,
             // otherwise the Create/Edit/Delete buttons stay enabled after applying.
             $this->forgetAllocationState();
         } catch (\RuntimeException $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal Memproses Jurnal', text: $e->getMessage());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal Memproses Jurnal', text: $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal Memproses Jurnal', text: 'Terjadi kesalahan saat memproses jurnal alokasi laba.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal Memproses Jurnal', text: 'Terjadi kesalahan saat memproses jurnal alokasi laba.');
         }
     }
 
@@ -984,17 +984,17 @@ class ProfitAllocation extends Component
             });
 
             $this->showRollbackConfirmModal = false;
-            $this->dispatch('swal-alert', icon: 'success', title: 'Jurnal Dibatalkan', text: 'Jurnal alokasi laba periode ini telah dihapus. Saldo kembali sebelum alokasi.');
+            $this->dispatch('toast', icon: 'success', title: 'Jurnal Dibatalkan', text: 'Jurnal alokasi laba periode ini telah dihapus. Saldo kembali sebelum alokasi.');
 
             // The closing row is deleted, so isLocked must become false and the buttons
             // re-enable in this same response instead of after a manual refresh.
             $this->forgetAllocationState();
         } catch (\RuntimeException $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal Membatalkan Jurnal', text: $e->getMessage());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal Membatalkan Jurnal', text: $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal Membatalkan Jurnal', text: 'Terjadi kesalahan saat membatalkan jurnal alokasi laba.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal Membatalkan Jurnal', text: 'Terjadi kesalahan saat membatalkan jurnal alokasi laba.');
         }
     }
 

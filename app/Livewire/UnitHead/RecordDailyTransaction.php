@@ -313,7 +313,7 @@ class RecordDailyTransaction extends Component
                 $trimmedAmount = trim((string) $rawAmount);
                 if (str_starts_with($trimmedAmount, '-') || ! preg_match('/\d/', $trimmedAmount)) {
                     $this->addError("inputs.{$categoryId}.amount", 'Nominal tidak valid.');
-                    $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Nominal tidak valid.');
+                    $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Nominal tidak valid.');
 
                     return;
                 }
@@ -324,28 +324,28 @@ class RecordDailyTransaction extends Component
 
             if (! $category->type->usesQuantity() && $quantity !== '') {
                 $this->addError("inputs.{$categoryId}.quantity", 'Kuantitas tidak valid.');
-                $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Kuantitas tidak valid.');
+                $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Kuantitas tidak valid.');
 
                 return;
             }
 
             if ($category->type !== CategoryType::Custom && $amount !== '') {
                 $this->addError("inputs.{$categoryId}.amount", 'Nominal tidak valid.');
-                $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Nominal tidak valid.');
+                $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Nominal tidak valid.');
 
                 return;
             }
 
             if ($quantity !== '' && (! is_numeric($quantity) || (int) $quantity < 0 || (int) $quantity > 1000000)) {
                 $this->addError("inputs.{$categoryId}.quantity", 'Kuantitas tidak valid.');
-                $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Kuantitas tidak valid.');
+                $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Kuantitas tidak valid.');
 
                 return;
             }
 
             if ($amount !== '' && ($amount < 0 || $amount > 999999999999)) {
                 $this->addError("inputs.{$categoryId}.amount", 'Nominal tidak valid.');
-                $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Nominal tidak valid.');
+                $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Nominal tidak valid.');
 
                 return;
             }
@@ -355,7 +355,7 @@ class RecordDailyTransaction extends Component
 
         if ($this->totalIncome <= 0) {
             $this->addError('totalIncome', 'Total pemasukan tidak boleh nol. Silakan isi minimal satu transaksi.');
-            $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Total pemasukan tidak boleh nol.');
+            $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Total pemasukan tidak boleh nol.');
 
             return;
         }
@@ -367,7 +367,7 @@ class RecordDailyTransaction extends Component
             $this->checkAlreadySubmitted();
             if ($this->alreadySubmitted) {
                 $this->showDuplicateError = true;
-                $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
+                $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
 
                 return;
             }
@@ -431,15 +431,15 @@ class RecordDailyTransaction extends Component
                 });
             });
 
-            $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Transaksi berhasil disimpan!');
-            $this->dispatch('swal-redirect', url: route('unit.record-transaction'));
+            $this->flashToast('success', 'Berhasil', 'Transaksi berhasil disimpan!');
+            $this->redirect(route('unit.record-transaction'));
 
         } catch (QueryException $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
+            $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
         } catch (\Throwable $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Terjadi kesalahan saat menyimpan transaksi.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Terjadi kesalahan saat menyimpan transaksi.');
         }
     }
 
@@ -449,7 +449,7 @@ class RecordDailyTransaction extends Component
             ->find($this->editId);
 
         if (! $existingTransaction) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal memperbarui', text: 'Terjadi kesalahan saat memperbarui transaksi.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal memperbarui', text: 'Terjadi kesalahan saat memperbarui transaksi.');
 
             return;
         }
@@ -462,7 +462,7 @@ class RecordDailyTransaction extends Component
 
         if ($duplicateExists) {
             $this->addError('transactionDate', 'Transaksi untuk tanggal ini sudah pernah disimpan.');
-            $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
+            $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
 
             return;
         }
@@ -542,16 +542,28 @@ class RecordDailyTransaction extends Component
                 });
             });
 
-            $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Transaksi berhasil diperbarui!');
-            $this->dispatch('swal-redirect', url: route('history-recap'));
+            $this->flashToast('success', 'Berhasil', 'Transaksi berhasil diperbarui!');
+            $this->redirect(route('history-recap'));
 
         } catch (QueryException $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
+            $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Transaksi untuk tanggal ini sudah pernah disimpan.');
         } catch (\Throwable $e) {
             report($e);
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal memperbarui', text: 'Terjadi kesalahan saat memperbarui transaksi.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal memperbarui', text: 'Terjadi kesalahan saat memperbarui transaksi.');
         }
+    }
+
+    /**
+     * Queue a toast for the page the redirect lands on.
+     */
+    private function flashToast(string $icon, string $title, string $text): void
+    {
+        session()->flash('toast', [
+            'icon' => $icon,
+            'title' => $title,
+            'text' => $text,
+        ]);
     }
 
     /**

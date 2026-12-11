@@ -125,7 +125,7 @@ class ManageAssets extends Component
         try {
             $validated = $this->validate();
         } catch (ValidationException $e) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
 
             throw $e;
         }
@@ -134,10 +134,10 @@ class ManageAssets extends Component
 
         if ($this->editingId) {
             Asset::findOrFail($this->editingId)->update($validated);
-            $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Aset berhasil diperbarui.');
+            $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Aset berhasil diperbarui.');
         } else {
             Asset::create($validated);
-            $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Aset berhasil ditambahkan.');
+            $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Aset berhasil ditambahkan.');
         }
 
         $this->showModal = false;
@@ -160,7 +160,7 @@ class ManageAssets extends Component
         }
 
         Asset::findOrFail($this->deleteId)->delete();
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Aset berhasil dihapus.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Aset berhasil dihapus.');
 
         $this->showDeleteModal = false;
         $this->deleteId = null;

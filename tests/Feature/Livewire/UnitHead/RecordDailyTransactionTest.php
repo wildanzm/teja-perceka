@@ -33,7 +33,14 @@ test('unit heads can submit a daily income transaction', function () {
         ->set('transactionDate', '2026-09-10')
         ->set("inputs.{$this->category->id}.quantity", '3')
         ->call('submit')
-        ->assertHasNoErrors();
+        ->assertHasNoErrors()
+        ->assertRedirect(route('unit.record-transaction'));
+
+    expect(session('toast'))->toBe([
+        'icon' => 'success',
+        'title' => 'Berhasil',
+        'text' => 'Transaksi berhasil disimpan!',
+    ]);
 
     $transaction = DailyTransaction::where('business_unit_id', $this->unit->id)
         ->whereDate('transaction_date', '2026-09-10')

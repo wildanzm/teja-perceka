@@ -98,14 +98,14 @@ class UserManager extends Component
                 'editPassword' => 'password baru',
             ]);
         } catch (ValidationException $e) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
 
             throw $e;
         }
 
         if ($validated['editRole'] === 'kepala_unit' && empty($validated['editBusinessUnitId'])) {
             $this->addError('editBusinessUnitId', 'Unit usaha wajib dipilih untuk Kepala Unit.');
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Unit usaha wajib dipilih untuk Kepala Unit.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Unit usaha wajib dipilih untuk Kepala Unit.');
 
             return;
         }
@@ -136,7 +136,7 @@ class UserManager extends Component
 
         $this->reset(['editingUserId', 'name', 'email', 'editRole', 'editBusinessUnitId', 'editPassword', 'editPassword_confirmation']);
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Data pengguna berhasil diperbarui.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Data pengguna berhasil diperbarui.');
     }
 
     public function openCreate(): void
@@ -169,14 +169,14 @@ class UserManager extends Component
                 'createBusinessUnitId' => 'unit usaha',
             ]);
         } catch (ValidationException $e) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
 
             throw $e;
         }
 
         if ($validated['createRole'] === 'kepala_unit' && empty($validated['createBusinessUnitId'])) {
             $this->addError('createBusinessUnitId', 'Unit usaha wajib dipilih untuk Kepala Unit.');
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: 'Unit usaha wajib dipilih untuk Kepala Unit.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: 'Unit usaha wajib dipilih untuk Kepala Unit.');
 
             return;
         }
@@ -193,7 +193,7 @@ class UserManager extends Component
         $this->closeCreate();
         $this->resetPage();
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Pengguna baru berhasil ditambahkan.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Pengguna baru berhasil ditambahkan.');
     }
 
     public function confirmDelete(int $userId): void
@@ -212,7 +212,7 @@ class UserManager extends Component
         $user = $this->manageableUsers()->findOrFail($this->deleteId);
 
         if ($user->id === Auth::id()) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal', text: 'Tidak dapat menghapus akun sendiri.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal', text: 'Tidak dapat menghapus akun sendiri.');
             $this->reset(['showDeleteModal', 'deleteId']);
 
             return;
@@ -223,7 +223,7 @@ class UserManager extends Component
         $this->reset(['showDeleteModal', 'deleteId']);
         $this->resetPage();
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Pengguna berhasil dihapus.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Pengguna berhasil dihapus.');
     }
 
     public function render()

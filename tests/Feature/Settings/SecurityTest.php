@@ -98,7 +98,7 @@ test('password can be updated', function () {
         ->call('updatePassword');
 
     $response->assertHasNoErrors();
-    $response->assertDispatched('swal-alert', icon: 'success', title: 'Berhasil', text: 'Kata sandi berhasil diperbarui.');
+    $response->assertDispatched('toast', icon: 'success', title: 'Berhasil', text: 'Kata sandi berhasil diperbarui.');
 
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
 });
@@ -117,7 +117,7 @@ test('correct password must be provided to update password', function () {
         ->call('updatePassword');
 
     $response->assertHasErrors(['current_password']);
-    $response->assertDispatched('swal-alert', icon: 'error');
+    $response->assertDispatched('toast', icon: 'error');
 });
 
 test('passkey management section lists owned passkeys', function () {
@@ -152,7 +152,7 @@ test('user can delete their own passkey', function () {
         ->assertSet('showDeletePasskeyModal', true)
         ->call('deletePasskey')
         ->assertHasNoErrors()
-        ->assertDispatched('swal-alert', icon: 'success', title: 'Berhasil', text: 'Passkey berhasil dihapus.');
+        ->assertDispatched('toast', icon: 'success', title: 'Berhasil', text: 'Passkey berhasil dihapus.');
 
     $this->assertDatabaseMissing('passkeys', ['id' => $passkey->id]);
 });
@@ -185,7 +185,7 @@ test('user can disable two factor after confirmation', function () {
         ->assertSet('showDisableTwoFactorModal', true)
         ->call('disable')
         ->assertHasNoErrors()
-        ->assertDispatched('swal-alert', icon: 'success', title: 'Berhasil', text: 'Autentikasi dua faktor dinonaktifkan.');
+        ->assertDispatched('toast', icon: 'success', title: 'Berhasil', text: 'Autentikasi dua faktor dinonaktifkan.');
 
     expect($user->refresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
 });

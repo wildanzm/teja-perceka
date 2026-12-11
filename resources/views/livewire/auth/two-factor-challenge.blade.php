@@ -138,27 +138,14 @@
     </script>
 
     @if ($errors->has('code') || $errors->has('recovery_code'))
-        <script id="two-factor-swal">
-            (function waitForSwal(attempts) {
-                if (window.Swal) {
-                    window.Swal.fire({
-                        icon: 'error',
-                        title: @json('Kode salah'),
-                        text: @json($errors->first('code') ?: $errors->first('recovery_code')),
-                        confirmButtonText: 'Coba Lagi',
-                        confirmButtonColor: '#f59e0b',
-                        customClass: {
-                            popup: 'rounded-2xl shadow-2xl font-sans',
-                            title: 'text-zinc-900 font-semibold',
-                            htmlContainer: 'text-zinc-600',
-                        },
-                    });
-                    return;
-                }
-                if (attempts > 0) {
-                    setTimeout(() => waitForSwal(attempts - 1), 100);
-                }
-            })(120);
+        <script id="two-factor-toast">
+            document.addEventListener('DOMContentLoaded', () => {
+                window.toast?.({
+                    icon: 'error',
+                    title: 'Kode salah',
+                    text: @json($errors->first('code') ?: $errors->first('recovery_code')),
+                });
+            }, { once: true });
         </script>
     @endif
 </x-layouts::auth.split>

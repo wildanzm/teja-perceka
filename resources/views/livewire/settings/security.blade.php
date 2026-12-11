@@ -227,7 +227,7 @@
 
                     <div class="flex justify-end gap-2">
                         <button type="button" wire:click="closePasswordModal" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-50 font-semibold text-sm rounded-xl transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">Batal</button>
-                        <button type="submit" data-test="update-password-button" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-brand-600 text-white hover:bg-brand-700 font-semibold text-sm rounded-xl transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 active:bg-brand-800">Simpan Kata Sandi</button>
+                        <button type="submit" data-test="update-password-button" wire:loading.attr="disabled" wire:target="updatePassword" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-brand-600 text-white hover:bg-brand-700 font-semibold text-sm rounded-xl transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 active:bg-brand-800 disabled:opacity-60 disabled:cursor-wait">Simpan Kata Sandi</button>
                     </div>
                 </form>
             </div>
@@ -435,29 +435,20 @@ function passkeyManager() {
             this.busy = true;
             try {
                 await window.Passkeys.register({ name: this.name.trim() });
-                if (window.Swal) {
-                    await window.Swal.fire({
-                        icon: 'success',
-                        title: 'Berhasil',
-                        text: 'Passkey berhasil didaftarkan.',
-                        timer: 2500,
-                        timerProgressBar: true,
-                        showConfirmButton: false,
-                    });
-                }
-                window.location.reload();
+                window.toast?.({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: 'Passkey berhasil didaftarkan.',
+                });
+                window.setTimeout(() => window.location.reload(), 1200);
             } catch (e) {
                 const message = passkeyErrorMessage(e, 'Gagal mendaftarkan passkey. Coba lagi.');
                 this.error = message;
-                if (window.Swal) {
-                    window.Swal.fire({
-                        icon: 'error',
-                        title: 'Gagal mendaftarkan',
-                        text: message,
-                        confirmButtonText: 'Coba Lagi',
-                        confirmButtonColor: '#f59e0b',
-                    });
-                }
+                window.toast?.({
+                    icon: 'error',
+                    title: 'Gagal mendaftarkan',
+                    text: message,
+                });
             } finally {
                 this.busy = false;
             }

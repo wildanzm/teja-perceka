@@ -23,7 +23,7 @@ test('director creates a unit head account', function () {
         ->set('createBusinessUnitId', $unit->id)
         ->call('storeUser')
         ->assertHasNoErrors()
-        ->assertDispatched('swal-alert', icon: 'success');
+        ->assertDispatched('toast', icon: 'success');
 
     $user = User::where('email', 'kepala.baru@tejaperceka.test')->firstOrFail();
 

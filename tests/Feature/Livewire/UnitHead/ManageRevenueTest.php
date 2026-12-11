@@ -34,7 +34,7 @@ test('unit heads can update a category price', function () {
         ->set("prices.{$category->id}", '15.000')
         ->call('updatePrice', $category->id)
         ->assertHasNoErrors()
-        ->assertDispatched('swal-alert', icon: 'success');
+        ->assertDispatched('toast', icon: 'success');
 
     expect($category->priceAt(now()))->toBe(15_000.0);
 });

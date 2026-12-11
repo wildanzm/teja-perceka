@@ -41,7 +41,7 @@ test('treasurer records BUMDes income as a balanced journal', function () {
         ->set('items.0.amount', '150.000')
         ->call('submit')
         ->assertHasNoErrors()
-        ->assertDispatched('swal-alert', icon: 'success');
+        ->assertDispatched('toast', icon: 'success');
 
     $entries = JournalEntry::where('voucher_number', 'DBM001')->get();
 

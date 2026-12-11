@@ -21,25 +21,6 @@
 
 <script>
     document.addEventListener('livewire:init', () => {
-        Livewire.on('swal-alert', (events) => {
-            const event = Array.isArray(events) ? events[0] : events;
-            window.Swal.fire({
-                icon: event.icon ?? 'info',
-                title: event.title ?? '',
-                text: event.text ?? '',
-                timer: event.timer ?? (event.icon === 'success' ? 2500 : undefined),
-                timerProgressBar: event.icon === 'success',
-                showConfirmButton: event.icon !== 'success',
-                confirmButtonText: 'OK',
-                confirmButtonColor: '#f59e0b',
-                customClass: {
-                    popup: 'rounded-2xl shadow-2xl font-sans',
-                    title: 'text-zinc-900 font-semibold',
-                    htmlContainer: 'text-zinc-600',
-                    timerProgressBar: 'bg-amber-400',
-                },
-            });
-        });
         // Best-effort device cleanup after a passkey row is deleted server-side.
         // signalAllAcceptedCredentials tells the platform's credential manager
         // which ids are still valid; supporting managers drop the deleted one.
@@ -72,33 +53,3 @@
         });
     });
 </script>
-
-@if(session('swal'))
-    <script>
-        const swalData = @json(session('swal'));
-        (function waitForSwal(attempts) {
-            if (window.Swal) {
-                window.Swal.fire({
-                    icon: swalData.icon ?? 'info',
-                    title: swalData.title ?? '',
-                    text: swalData.text ?? '',
-                    timer: swalData.icon === 'success' ? 2500 : undefined,
-                    timerProgressBar: swalData.icon === 'success',
-                    showConfirmButton: swalData.icon !== 'success',
-                    confirmButtonText: 'OK',
-                    confirmButtonColor: '#f59e0b',
-                    customClass: {
-                        popup: 'rounded-2xl shadow-2xl font-sans',
-                        title: 'text-zinc-900 font-semibold',
-                        htmlContainer: 'text-zinc-600',
-                        timerProgressBar: 'bg-amber-400',
-                    },
-                });
-                return;
-            }
-            if (attempts > 0) {
-                setTimeout(() => waitForSwal(attempts - 1), 100);
-            }
-        })(120);
-    </script>
-@endif

@@ -97,7 +97,7 @@ class Security extends Component
         } catch (ValidationException $e) {
             $this->reset('current_password', 'password', 'password_confirmation');
 
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Gagal menyimpan', text: (string) $e->validator->errors()->first());
 
             throw $e;
         }
@@ -110,7 +110,7 @@ class Security extends Component
 
         $this->showPasswordModal = false;
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Kata sandi berhasil diperbarui.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Kata sandi berhasil diperbarui.');
     }
 
     /**
@@ -212,7 +212,7 @@ class Security extends Component
         try {
             $this->validate();
         } catch (ValidationException $e) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Kode salah', text: 'Kode verifikasi tidak valid. Periksa kembali kode 6 digit dari aplikasi authenticator.');
+            $this->dispatch('toast', icon: 'error', title: 'Kode salah', text: 'Kode verifikasi tidak valid. Periksa kembali kode 6 digit dari aplikasi authenticator.');
 
             throw $e;
         }
@@ -220,7 +220,7 @@ class Security extends Component
         try {
             $confirmTwoFactorAuthentication(auth()->user(), $this->code);
         } catch (ValidationException $e) {
-            $this->dispatch('swal-alert', icon: 'error', title: 'Kode salah', text: (string) $e->validator->errors()->first());
+            $this->dispatch('toast', icon: 'error', title: 'Kode salah', text: (string) $e->validator->errors()->first());
 
             throw $e;
         }
@@ -229,7 +229,7 @@ class Security extends Component
 
         $this->twoFactorEnabled = true;
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Autentikasi dua faktor berhasil diaktifkan.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Autentikasi dua faktor berhasil diaktifkan.');
     }
 
     /**
@@ -271,7 +271,7 @@ class Security extends Component
 
         $this->reset('showDisableTwoFactorModal');
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Autentikasi dua faktor dinonaktifkan.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Autentikasi dua faktor dinonaktifkan.');
     }
 
     /**
@@ -357,7 +357,7 @@ class Security extends Component
 
         $this->reset('showDeletePasskeyModal', 'passkeyIdToDelete');
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Passkey berhasil dihapus.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Passkey berhasil dihapus.');
     }
 
     /**

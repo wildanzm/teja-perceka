@@ -27,7 +27,7 @@ test('users can authenticate and are offered the dashboard before redirecting', 
     $response
         ->assertSessionHasNoErrors()
         ->assertOk()
-        ->assertSee('id="login-success-swal"', false)
+        ->assertSee('id="login-success-toast"', false)
         ->assertSee('Login Berhasil!')
         ->assertSee(route('dashboard', absolute: false), false);
 
@@ -65,7 +65,7 @@ test('inactive users cannot authenticate', function () {
     $this->assertGuest();
 });
 
-test('failed login renders the failure modal', function () {
+test('failed login renders the failure toast', function () {
     $user = User::factory()->create();
 
     $this->from(route('login'))
@@ -75,7 +75,7 @@ test('failed login renders the failure modal', function () {
             'password' => 'wrong-password',
         ])
         ->assertOk()
-        ->assertSee('id="login-swal"', false)
+        ->assertSee('id="login-toast"', false)
         ->assertSee('Kesalahan pada Kata Sandi')
         ->assertSee('Kata sandi salah. Silakan coba lagi.');
 

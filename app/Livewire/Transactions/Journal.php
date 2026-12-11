@@ -619,7 +619,7 @@ class Journal extends Component
         }
 
         if ($journal->business_unit_id === null && str_starts_with((string) $journal->voucher_number, 'DBM')) {
-            $this->dispatch('swal-alert', icon: 'warning', title: 'Perhatian', text: 'Transaksi pendapatan BUMDes hanya dapat dikelola melalui menu Catat Pendapatan.');
+            $this->dispatch('toast', icon: 'warning', title: 'Perhatian', text: 'Transaksi pendapatan BUMDes hanya dapat dikelola melalui menu Catat Pendapatan.');
 
             return;
         }
@@ -660,7 +660,7 @@ class Journal extends Component
             });
         });
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Satu set jurnal (debet & kredit) berhasil dihapus.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Satu set jurnal (debet & kredit) berhasil dihapus.');
 
         $this->showDeleteModal = false;
         $this->deleteId = null;

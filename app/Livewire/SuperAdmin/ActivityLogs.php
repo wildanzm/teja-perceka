@@ -63,7 +63,7 @@ class ActivityLogs extends Component
         $this->resetPage();
 
         if ($deleted === 0) {
-            $this->dispatch('swal-alert', icon: 'info', title: 'Tidak ada data', text: 'Tidak ada log yang dihapus.');
+            $this->dispatch('toast', icon: 'info', title: 'Tidak ada data', text: 'Tidak ada log yang dihapus.');
 
             return;
         }
@@ -73,7 +73,7 @@ class ActivityLogs extends Component
             'mode' => $this->clearMode,
         ]);
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: number_format($deleted).' data log berhasil dihapus.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: number_format($deleted).' data log berhasil dihapus.');
     }
 
     public function render()

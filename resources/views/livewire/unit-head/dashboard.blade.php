@@ -27,7 +27,7 @@
             </div>
             <flux:button variant="danger" :href="route('unit.record-transaction')" wire:navigate
                 class="w-full sm:w-auto shrink-0" icon="pencil-square">
-                Input Sekarang
+                Catat Sekarang
             </flux:button>
         </div>
     @endif

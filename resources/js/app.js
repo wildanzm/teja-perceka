@@ -1,3 +1,4 @@
+import { showToast } from './toast';
 import flatpickr from 'flatpickr';
 import { Indonesian } from 'flatpickr/dist/l10n/id.js';
 window.flatpickr = flatpickr;
@@ -9,8 +10,58 @@ window.flatpickrMonthSelect = monthSelectPlugin;
 import Chart from 'chart.js/auto';
 window.Chart = Chart;
 
-import Swal from 'sweetalert2';
-window.Swal = Swal;
+window.toast = showToast;
+
+// Redirects queue their toast as session flash data; the destination page
+// renders it as JSON so the toast appears after the page change, not before.
+function showFlashToast() {
+    const el = document.getElementById('flash-toast');
+
+    if (!el) {
+        return;
+    }
+
+    try {
+        showToast(JSON.parse(el.textContent));
+    } catch {
+        // Ignore malformed payloads instead of breaking page scripts.
+    }
+
+    el.remove();
+}
+
+let notificationListenersRegistered = false;
+
+function registerNotificationListeners() {
+    if (notificationListenersRegistered || !window.Livewire?.on) {
+        return notificationListenersRegistered;
+    }
+
+    notificationListenersRegistered = true;
+
+    window.Livewire.on('toast', (event) => {
+        const payload = Array.isArray(event) ? event[0] : event;
+
+        if (payload) {
+            showToast(payload);
+        }
+    });
+
+    return true;
+}
+
+if (!registerNotificationListeners()) {
+    document.addEventListener('livewire:init', registerNotificationListeners, { once: true });
+
+    let attempts = 100;
+    const waitForLivewire = () => {
+        if (registerNotificationListeners() || attempts-- <= 0) {
+            return;
+        }
+        window.setTimeout(waitForLivewire, 100);
+    };
+    window.setTimeout(waitForLivewire, 100);
+}
 
 // Format [data-rupiah] inputs in id-ID grouping (dot every 3 digits).
 // Server handlers must parse values with App\Support\Rupiah::parse() before validating or saving.
@@ -392,10 +443,12 @@ document.addEventListener('input', (event) => {
 document.addEventListener('DOMContentLoaded', () => {
     formatRupiahScope(document);
     syncDateFields(document);
+    showFlashToast();
 });
 document.addEventListener('livewire:navigated', () => {
     formatRupiahScope(document);
     syncDateFields(document);
+    showFlashToast();
 });
 
 let morphHooked = false;

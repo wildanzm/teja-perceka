@@ -37,7 +37,7 @@ test('applying an allocation locks the period and writes journals', function () 
         ->call('saveRow');
 
     $component->call('applyAllocation')
-        ->assertDispatched('swal-alert', icon: 'success');
+        ->assertDispatched('toast', icon: 'success');
 
     $closing = ProfitAllocationClosing::where('period_key', '2026-09')->firstOrFail();
 
@@ -67,7 +67,7 @@ test('rollback removes the closing record and its generated journals', function 
     $closing = ProfitAllocationClosing::where('period_key', '2026-09')->firstOrFail();
 
     $component->call('rollbackAllocation')
-        ->assertDispatched('swal-alert', icon: 'success');
+        ->assertDispatched('toast', icon: 'success');
 
     expect(ProfitAllocationClosing::where('period_key', '2026-09')->exists())->toBeFalse()
         ->and(JournalEntry::whereIn('id', $closing->journal_ids)->exists())->toBeFalse();

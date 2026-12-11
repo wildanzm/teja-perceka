@@ -1,30 +1,4 @@
-<div class="flex flex-col gap-6 max-w-full mx-auto w-full pb-20" x-data x-init="
-    $wire.on('swal-alert', (event) => {
-        const e = Array.isArray(event) ? event[0] : event;
-        window.Swal.fire({
-            icon: e.icon ?? 'info',
-            title: e.title ?? '',
-            text: e.text ?? '',
-            timer: e.icon === 'success' ? 2500 : undefined,
-            timerProgressBar: e.icon === 'success',
-            showConfirmButton: e.icon !== 'success',
-            confirmButtonText: 'OK',
-            confirmButtonColor: '#f59e0b',
-            customClass: {
-                popup: 'rounded-2xl shadow-2xl font-sans',
-                title: 'text-zinc-900 font-semibold',
-                htmlContainer: 'text-zinc-600',
-                timerProgressBar: 'bg-amber-400',
-            },
-        });
-    });
-    $wire.on('swal-redirect', (event) => {
-        const url = Array.isArray(event) ? event[0]?.url : event?.url;
-        if (url) {
-            setTimeout(() => { window.location.href = url; }, 2600);
-        }
-    });
-">
+<div class="flex flex-col gap-6 max-w-full mx-auto w-full pb-20">
     @if (session()->has('status'))
         <div class="p-4 mb-2 text-sm text-brand-900 bg-brand-100 rounded-xl border border-brand-200 flex items-center gap-3 shadow-sm"
             role="alert">
@@ -95,9 +69,9 @@
                             d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </div>
-                <h2 class="text-xl font-bold text-brand-900 mb-2">Transaksi Sudah Diisi</h2>
+                <h2 class="text-xl font-bold text-brand-900 mb-2">Transaksi Sudah Dicatat</h2>
                 <p class="text-zinc-500 mb-6 max-w-md">
-                    Anda sudah mengisi transaksi untuk {{ $isWeekly ? 'minggu' : 'tanggal' }} ini
+                    Anda sudah mencatat transaksi untuk {{ $isWeekly ? 'minggu' : 'tanggal' }} ini
                     ({{ \App\Support\SafeDates::day($transactionDate)->translatedFormat('d F Y') }}).
                     Silakan cek halaman Rekap Transaksi untuk melihat atau mengubah detailnya.
                 </p>
@@ -231,7 +205,9 @@
 
                     {{-- Submit button with 52px minimum height for touch friendliness --}}
                     <button type="submit"
-                        class="w-full min-h-[56px] rounded-2xl text-base font-semibold shadow-md border border-transparent {{ $isEditing ? 'bg-amber-500 hover:bg-amber-600 focus:ring-amber-500/20' : 'bg-brand-600 hover:bg-brand-700 focus:ring-brand-700/20' }} text-white focus:outline-none focus:ring-4 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        wire:loading.attr="disabled"
+                        wire:target="submit"
+                        class="w-full min-h-[56px] rounded-2xl text-base font-semibold shadow-md border border-transparent {{ $isEditing ? 'bg-amber-500 hover:bg-amber-600 focus:ring-amber-500/20' : 'bg-brand-600 hover:bg-brand-700 focus:ring-brand-700/20' }} text-white focus:outline-none focus:ring-4 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-wait">
                         @if ($isEditing)
                             <svg class="size-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
                                 viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">

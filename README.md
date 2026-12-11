@@ -93,7 +93,7 @@ Teja Perceka digitizes the daily bookkeeping of a BUMDes (*Badan Usaha Milik Des
 | Authorization | Spatie Laravel Permission 8 |
 | PDF generation | barryvdh/laravel-dompdf |
 | Frontend tooling | Vite 8, Tailwind CSS 4 |
-| Frontend libraries | Chart.js, Flatpickr, SweetAlert2, `@laravel/passkeys` |
+| Frontend libraries | Chart.js, Flatpickr, `@laravel/passkeys` |
 | Database | MySQL 8.0+ (default); SQLite is used for automated tests |
 | Cache / Session / Queue | Redis via Predis (sessions), database (queue), failover (cache) |
 | Testing | Pest 4 (PHPUnit 12) |

@@ -31,14 +31,14 @@ class RecoveryCodes extends Component
         } catch (Exception) {
             $this->addError('recoveryCodes', 'Gagal membuat kode baru. Coba lagi.');
 
-            $this->dispatch('swal-alert', icon: 'error', title: 'Gagal', text: 'Gagal membuat kode pemulihan baru. Coba lagi.');
+            $this->dispatch('toast', icon: 'error', title: 'Gagal', text: 'Gagal membuat kode pemulihan baru. Coba lagi.');
 
             return;
         }
 
         $this->loadRecoveryCodes();
 
-        $this->dispatch('swal-alert', icon: 'success', title: 'Berhasil', text: 'Kode pemulihan baru berhasil dibuat. Simpan di tempat aman.');
+        $this->dispatch('toast', icon: 'success', title: 'Berhasil', text: 'Kode pemulihan baru berhasil dibuat. Simpan di tempat aman.');
     }
 
     /**

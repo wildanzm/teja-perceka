@@ -26,7 +26,7 @@ test('unit head records an expense scoped to their own unit', function () {
         ->set('items.0.amount', '75.000')
         ->call('submit')
         ->assertHasNoErrors()
-        ->assertDispatched('swal-alert', icon: 'success');
+        ->assertDispatched('toast', icon: 'success');
 
     $entries = JournalEntry::where('business_unit_id', $this->unit->id)
         ->where('voucher_number', 'KSC001')

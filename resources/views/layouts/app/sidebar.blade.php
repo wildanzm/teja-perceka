@@ -428,10 +428,9 @@
         </div>
     @endif
 
-    @persist('toast')
-        <div id="toast-container"
-            class="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-50 flex flex-col gap-2 lg:bottom-4"></div>
-    @endpersist
+    @if (session()->has('toast'))
+        <script id="flash-toast" type="application/json">@json(session('toast'))</script>
+    @endif
 
     @fluxScripts
 </body>
