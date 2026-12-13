@@ -232,10 +232,6 @@
                 @keydown.escape.window="menuOpen = false">
                 <button @click="menuOpen = !menuOpen" :aria-expanded="menuOpen" aria-haspopup="menu"
                     class="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-zinc-100 transition-colors">
-                    <div
-                        class="size-8 rounded-full bg-brand-200 flex items-center justify-center text-brand-800 font-semibold text-sm shrink-0 uppercase">
-                        {{ substr(auth()->user()->name, 0, 1) }}
-                    </div>
                     <div class="flex-1 text-left min-w-0">
                         <div class="text-sm font-semibold text-zinc-800 truncate">{{ auth()->user()->name }}</div>
                         <div class="text-xs text-zinc-500 truncate">{{ auth()->user()->email }}</div>
@@ -294,9 +290,9 @@
                     @keydown.escape.window="accountOpen = false">
                     <button type="button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen"
                         aria-haspopup="menu" aria-label="Menu akun"
-                        class="flex size-10 items-center justify-center rounded-full bg-brand-600 text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                            stroke="currentColor" class="size-6" aria-hidden="true">
+                        class="flex size-10 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-brand-700 shadow-sm transition-colors hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8"
+                            stroke="currentColor" class="size-5" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                         </svg>
@@ -357,8 +353,8 @@
 
             {{-- Circle button --}}
             <button @click="open = !open"
-                class="size-14 rounded-full bg-amber-500 text-white shadow-lg flex items-center justify-center hover:bg-amber-600 active:scale-95">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-6 pointer-events-none">
+                class="flex size-14 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-600 shadow-sm transition-colors hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-6 pointer-events-none">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                 </svg>
