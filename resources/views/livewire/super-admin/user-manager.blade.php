@@ -286,7 +286,7 @@
                         <div class="flex flex-col gap-1.5">
                             <label for="edit_password" class="text-sm font-medium text-zinc-700">Password Baru <span class="font-normal text-zinc-400">(opsional)</span></label>
                             <div class="relative">
-                                <input id="edit_password" :type="showPassword ? 'text' : 'password'" wire:model="editPassword" autocomplete="new-password"
+                                <input id="edit_password" :type="showPassword ? 'text' : 'password'" wire:model.live.debounce.400ms="editPassword" autocomplete="new-password"
                                     placeholder="Kosongkan jika tidak diubah"
                                     class="w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-4 pr-11 py-3 text-base text-zinc-900 placeholder-zinc-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/15 transition outline-none @error('editPassword') border-red-400 @enderror">
                                 <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
@@ -300,6 +300,7 @@
                                 </button>
                             </div>
                             @error('editPassword') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+                            <x-password-checklist :value="$editPassword" />
                         </div>
                         <div class="flex flex-col gap-1.5">
                             <label for="edit_password_confirmation" class="text-sm font-medium text-zinc-700">Konfirmasi Password</label>
@@ -407,9 +408,15 @@
 
                     <div class="flex flex-col gap-4" x-data="{ showPassword: false, showConfirm: false }">
                         <div class="flex flex-col gap-1.5">
-                            <label for="create_password" class="text-sm font-medium text-zinc-700">Password</label>
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="create_password" class="text-sm font-medium text-zinc-700">Password</label>
+                                <button type="button" wire:click="generateCreatePassword"
+                                    class="rounded text-xs font-semibold text-brand-600 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                    Buat otomatis
+                                </button>
+                            </div>
                             <div class="relative">
-                                <input id="create_password" :type="showPassword ? 'text' : 'password'" wire:model="createPassword" required autocomplete="new-password"
+                                <input id="create_password" :type="showPassword ? 'text' : 'password'" wire:model.live.debounce.400ms="createPassword" required autocomplete="new-password"
                                     placeholder="Min. 8 karakter"
                                     class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 pl-3.5 pr-11 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors @error('createPassword') border-red-400 @enderror">
                                 <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
@@ -423,6 +430,13 @@
                                 </button>
                             </div>
                             @error('createPassword') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                            @if ($generatedCreatePassword)
+                                <p class="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700">
+                                    Password otomatis:
+                                    <code class="font-semibold break-all">{{ $generatedCreatePassword }}</code>
+                                </p>
+                            @endif
+                            <x-password-checklist :value="$createPassword" />
                         </div>
                         <div class="flex flex-col gap-1.5">
                             <label for="create_password_confirmation" class="text-sm font-medium text-zinc-700">Konfirmasi Password</label>

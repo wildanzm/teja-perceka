@@ -100,9 +100,15 @@
                     </div>
                     <div class="flex flex-col gap-1.5" x-data="{ showPassword: false, showConfirm: false }">
                         <div class="flex flex-col gap-1.5">
-                            <label class="text-sm font-medium text-zinc-700">Password <span class="text-red-500">*</span></label>
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="text-sm font-medium text-zinc-700">Password <span class="text-red-500">*</span></label>
+                                <button type="button" wire:click="generateCreatePassword"
+                                    class="rounded text-xs font-semibold text-brand-600 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                    Buat otomatis
+                                </button>
+                            </div>
                             <div class="relative">
-                                <input :type="showPassword ? 'text' : 'password'" wire:model="createPassword" placeholder="Min. 8 karakter" autocomplete="new-password"
+                                <input :type="showPassword ? 'text' : 'password'" wire:model.live.debounce.400ms="createPassword" placeholder="Min. 8 karakter" autocomplete="new-password"
                                     class="w-full rounded-xl border-2 border-zinc-200 pl-3.5 pr-11 py-2.5 text-sm text-zinc-900 bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none @error('createPassword') border-red-400 @enderror">
                                 <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
                                     <svg x-show="!showPassword" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -115,6 +121,13 @@
                                 </button>
                             </div>
                             @error('createPassword') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                            @if ($generatedCreatePassword)
+                                <p class="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700">
+                                    Password otomatis:
+                                    <code class="font-semibold break-all">{{ $generatedCreatePassword }}</code>
+                                </p>
+                            @endif
+                            <x-password-checklist :value="$createPassword" />
                         </div>
                         <div class="flex flex-col gap-1.5">
                             <label class="text-sm font-medium text-zinc-700">Konfirmasi Password <span class="text-red-500">*</span></label>
@@ -186,7 +199,7 @@
                         <div class="flex flex-col gap-1.5">
                             <label class="text-sm font-medium text-zinc-700">Password Baru <span class="font-normal text-zinc-400">(opsional)</span></label>
                             <div class="relative">
-                                <input :type="showPassword ? 'text' : 'password'" wire:model="editPassword" placeholder="Kosongkan jika tetap" autocomplete="new-password"
+                                <input :type="showPassword ? 'text' : 'password'" wire:model.live.debounce.400ms="editPassword" placeholder="Kosongkan jika tetap" autocomplete="new-password"
                                     class="w-full rounded-xl border-2 border-zinc-200 pl-3.5 pr-11 py-2.5 text-sm text-zinc-900 bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none @error('editPassword') border-red-400 @enderror">
                                 <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
                                     <svg x-show="!showPassword" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -199,6 +212,7 @@
                                 </button>
                             </div>
                             @error('editPassword') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                            <x-password-checklist :value="$editPassword" />
                         </div>
                         <div class="flex flex-col gap-1.5">
                             <label class="text-sm font-medium text-zinc-700">Konfirmasi Password</label>

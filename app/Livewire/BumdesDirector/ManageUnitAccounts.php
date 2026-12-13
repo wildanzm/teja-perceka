@@ -4,7 +4,9 @@ namespace App\Livewire\BumdesDirector;
 
 use App\Models\BusinessUnit;
 use App\Models\User;
+use App\Support\PasswordPolicy;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -40,6 +42,8 @@ class ManageUnitAccounts extends Component
 
     public string $createPassword_confirmation = '';
 
+    public ?string $generatedCreatePassword = null;
+
     public ?int $createBusinessUnitId = null;
 
     // Delete modal state
@@ -65,13 +69,28 @@ class ManageUnitAccounts extends Component
     public function openCreate(): void
     {
         $this->reset(['createName', 'createEmail', 'createPassword', 'createPassword_confirmation', 'createBusinessUnitId']);
+        $this->generatedCreatePassword = null;
         $this->resetErrorBag();
         $this->showCreateModal = true;
+    }
+
+    public function generateCreatePassword(): void
+    {
+        $this->createPassword = PasswordPolicy::generate();
+        $this->createPassword_confirmation = $this->createPassword;
+        $this->generatedCreatePassword = $this->createPassword;
+        $this->resetErrorBag(['createPassword', 'createPassword_confirmation']);
+    }
+
+    public function updatedCreatePassword(): void
+    {
+        $this->generatedCreatePassword = null;
     }
 
     public function closeCreate(): void
     {
         $this->reset(['showCreateModal', 'createName', 'createEmail', 'createPassword', 'createPassword_confirmation', 'createBusinessUnitId']);
+        $this->generatedCreatePassword = null;
         $this->resetErrorBag();
     }
 
@@ -81,7 +100,7 @@ class ManageUnitAccounts extends Component
             $validated = $this->validate([
                 'createName' => 'required|string|max:255',
                 'createEmail' => 'required|email|max:255|unique:users,email',
-                'createPassword' => 'required|string|min:8|confirmed',
+                'createPassword' => ['required', 'string', Password::default(), 'confirmed'],
                 'createBusinessUnitId' => 'nullable|exists:business_units,id',
             ], [], [
                 'createName' => 'nama',
@@ -135,7 +154,7 @@ class ManageUnitAccounts extends Component
                 'editName' => 'required|string|max:255',
                 'editEmail' => 'required|email|max:255|unique:users,email,'.$this->editingUserId,
                 'editBusinessUnitId' => 'nullable|exists:business_units,id',
-                'editPassword' => 'nullable|string|min:8|confirmed',
+                'editPassword' => ['nullable', 'string', Password::default(), 'confirmed'],
             ], [], [
                 'editName' => 'nama',
                 'editEmail' => 'email',

@@ -50,6 +50,13 @@
                         'chevron' => '<path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />',
                     ];
 
+                    $groupIcon = fn (string $label): string => match ($label) {
+                        'Pembukuan' => 'book',
+                        'Transaksi' => 'pencil',
+                        'Aset', 'Aset & Akses', 'Aset & Akun' => 'archive',
+                        default => 'panel',
+                    };
+
                     $item = function (string $label, string $route, string $icon): array {
                         return [
                             'label' => $label,
@@ -196,15 +203,20 @@
                                 },
                             }" class="pt-2">
                             <button type="button" @click="toggle()" :aria-expanded="open"
-                                class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 transition-colors hover:text-zinc-700">
-                                <span>{{ $section['label'] }}</span>
+                                class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke-width="1.5" stroke="currentColor" class="size-4 shrink-0" aria-hidden="true">
+                                    {!! $icons[$groupIcon($section['label'])] !!}
+                                </svg>
+                                <span class="flex-1 text-left">{{ $section['label'] }}</span>
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                     stroke-width="1.5" stroke="currentColor" class="size-4 shrink-0 transition-transform"
                                     :class="open ? 'rotate-180' : ''" aria-hidden="true">
                                     {!! $icons['chevron'] !!}
                                 </svg>
                             </button>
-                            <div x-show="open" x-cloak class="mt-1 space-y-1">
+                            <div x-show="open" x-cloak
+                                class="mt-1 ml-5 space-y-1 border-l border-zinc-200 pl-2">
                     @endif
 
                     @foreach ($section['items'] as $entry)
