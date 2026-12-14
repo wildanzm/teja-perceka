@@ -1,5 +1,5 @@
 <div x-data="{ editingUserId: @entangle('editingUserId') }" class="space-y-6">
-    <x-page-header title="Manajemen Pengguna & Impersonasi" description="Kelola seluruh akun pengguna sistem BUMDes. Gunakan penyamaran (impersonate) untuk masuk ke akun terkait.">
+    <x-page-header title="Manajemen Pengguna & Impersonasi" description="Kelola seluruh akun pengguna sistem BUMDes. Gunakan penyamaran untuk masuk ke akun terkait.">
         <x-slot:actions>
             <button type="button" wire:click="openCreate"
                 class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-brand-600 border border-transparent rounded-xl hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 transition-colors shadow-sm">
@@ -87,7 +87,7 @@
                                     @if(Auth::id() !== $user->id)
                                         <form method="POST" action="{{ route('impersonate.start', $user) }}" class="inline-block">
                                             @csrf
-                                            <button type="submit" title="Penyamaran (Impersonate)"
+                                            <button type="submit" title="Penyamaran"
                                                 class="inline-flex items-center justify-center size-7 rounded-lg text-brand-600 bg-brand-50 hover:bg-brand-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
                                                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-4">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M6 10l1.05-3.6A1 1 0 0 1 8.01 5.7h7.98a1 1 0 0 1 .96.7L18 10M5 15.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0M14 15.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0M10 15.5h4" />
@@ -178,7 +178,7 @@
                     @if(Auth::id() !== $user->id)
                         <form method="POST" action="{{ route('impersonate.start', $user) }}" class="inline-block shrink-0">
                             @csrf
-                            <button type="submit" title="Penyamaran (Impersonate)"
+                            <button type="submit" title="Penyamaran"
                                 class="inline-flex items-center justify-center size-7 rounded-lg text-brand-600 bg-brand-50 hover:bg-brand-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
                                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="size-4">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M6 10l1.05-3.6A1 1 0 0 1 8.01 5.7h7.98a1 1 0 0 1 .96.7L18 10M5 15.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0M14 15.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0M10 15.5h4" />

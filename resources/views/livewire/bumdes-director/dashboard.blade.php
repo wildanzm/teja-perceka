@@ -1,6 +1,6 @@
     <div class="flex h-full w-full flex-col gap-6 max-w-full mx-auto pb-10">
 
-        <x-page-header title="Dashboard" description="Tinjauan ringkas performa keuangan seluruh unit BUMDes." />
+        <x-page-header title="Dashboard" description="Tinjauan ringkas performa keuangan BUMDes Teja Perceka." />
 
         @include('partials.dashboard-period-filter')
 
