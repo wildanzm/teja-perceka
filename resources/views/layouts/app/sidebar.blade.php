@@ -43,16 +43,19 @@
                         'history' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v12m0 0-3.75-3.75M17.25 21 21 17.25" />',
                         'allocation' => '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" /><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" />',
                         'minus' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />',
+                        'plus' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />',
+                        'trial-balance' => '<g fill="currentColor" stroke="none" transform="scale(0.039215686)"><path d="M442.079,320.359c0,19.228,34.651,34.816,77.394,34.816c42.743,0,77.394-15.588,77.394-34.816c0,0-0.205-2.926-0.601-4.351 l-72.692-243.45c-2.434-8.116-9.905-13.809-18.379-13.809H336.701V31.263c0-16.869-13.629-30.981-30.495-31.263 c-0.069-0.001-0.137,0.003-0.206,0.002c-0.069,0.001-0.137-0.003-0.206-0.002C288.928,0.282,275.3,14.394,275.3,31.263V58.75 H106.805c-8.474,0-15.944,5.692-18.379,13.809L15.733,316.008c-0.395,1.425-0.601,4.351-0.601,4.351 c0,19.228,34.651,34.816,77.394,34.816s77.394-15.588,77.394-34.816c0,0-0.206-2.799-0.601-4.225L110.788,120.79H275.3v377.128 c-78.67,10.17-191.239,53.604-191.239,88.423v4.992c0,11.321,9.438,20.667,20.76,20.667h201.18H507.18 c11.321,0,20.759-9.344,20.759-20.667v-4.992c0-34.82-112.569-78.253-191.239-88.423V120.79h164.512l-58.533,195.343 C442.284,317.559,442.079,320.359,442.079,320.359z M129.611,289.794c-11.012-2.709-23.647-4.251-37.084-4.251 c-13.436,0-26.071,1.541-37.084,4.251l37.083-123.23L129.611,289.794z M519.473,166.563l37.084,123.23 c-11.012-2.709-23.647-4.251-37.084-4.251c-13.436,0-26.072,1.541-37.083,4.251L519.473,166.563z" /></g>',
                         'users' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />',
                         'clock' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />',
                         'archive' => '<path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />',
                         'cash' => '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /><text x="12" y="15.5" text-anchor="middle" font-weight="700" font-size="10" fill="currentColor" stroke="none" font-family="sans-serif">Rp</text>',
+                        'transaction' => '<g fill="currentColor" stroke="none" transform="scale(0.0234375)"><path d="M157.9 504.2a352.7 352.7 0 0 1 103.5-242.4c32.5-32.5 70.3-58.1 112.4-75.9 43.6-18.4 89.9-27.8 137.6-27.8 47.8 0 94.1 9.3 137.6 27.8 42.1 17.8 79.9 43.4 112.4 75.9 10 10 19.3 20.5 27.9 31.4l-50 39.1a8 8 0 0 0 3 14.1l156.8 38.3c5 1.2 9.9-2.6 9.9-7.7l0.8-161.5c0-6.7-7.7-10.5-12.9-6.3l-47.8 37.4C770.7 146.3 648.6 82 511.5 82 277 82 86.3 270.1 82 503.8a8 8 0 0 0 8 8.2h60c4.3 0 7.8-3.5 7.9-7.8zM934 512h-60c-4.3 0-7.9 3.5-8 7.8a352.7 352.7 0 0 1-103.5 242.4 352.57 352.57 0 0 1-112.4 75.9c-43.6 18.4-89.9 27.8-137.6 27.8s-94.1-9.3-137.6-27.8a352.57 352.57 0 0 1-112.4-75.9c-10-10-19.3-20.5-27.9-31.4l49.9-39.1a8 8 0 0 0-3-14.1l-156.8-38.3c-5-1.2-9.9 2.6-9.9 7.7l-0.8 161.7c0 6.7 7.7 10.5 12.9 6.3l47.8-37.4C253.3 877.7 375.4 942 512.5 942 747 942 937.7 753.9 942 520.2a8 8 0 0 0-8-8.2z" /></g><text x="12" y="15.1" text-anchor="middle" font-weight="700" font-size="9" fill="currentColor" stroke="none" font-family="sans-serif">Rp</text>',
                         'chevron' => '<path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />',
                     ];
 
                     $groupIcon = fn (string $label): string => match ($label) {
                         'Pembukuan' => 'book',
-                        'Transaksi' => 'pencil',
+                        'Transaksi' => 'transaction',
                         'Aset', 'Aset & Akses', 'Aset & Akun' => 'archive',
                         default => 'panel',
                     };
@@ -74,7 +77,7 @@
                         $item('Laba Rugi', 'reports.profit-loss', 'chart'),
                         $item('Alokasi Laba', 'reports.profit-allocation', 'allocation'),
                         $item('Buku Besar', 'reports.general-ledger', 'book'),
-                        $item('Neraca Saldo', 'reports.trial-balance', 'chart'),
+                        $item('Neraca Saldo', 'reports.trial-balance', 'trial-balance'),
                     ];
 
                     $pembukuanBaca = [$rekapTransaksi, ...$pembukuan];
@@ -83,7 +86,7 @@
                         $jurnalUmum,
                         $item('Laba Rugi', 'reports.profit-loss', 'chart'),
                         $item('Buku Besar', 'reports.general-ledger', 'book'),
-                        $item('Neraca Saldo', 'reports.trial-balance', 'chart'),
+                        $item('Neraca Saldo', 'reports.trial-balance', 'trial-balance'),
                     ];
 
                     $aset = $item('Daftar Aset', 'assets.manage', 'archive');
@@ -113,7 +116,7 @@
                                 $item('Dashboard', 'sekretaris.dashboard', 'chart'),
                             ]],
                             ['label' => 'Transaksi', 'items' => [
-                                $item('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
+                                $item('Catat Pendapatan', 'bumdes.record-transaction', 'plus'),
                                 $item('Catat Pengeluaran', 'expenses.record', 'minus'),
                                 $rekapTransaksi,
                             ]],
@@ -125,7 +128,7 @@
                                 $item('Dashboard', 'bendahara.dashboard', 'chart'),
                             ]],
                             ['label' => 'Transaksi', 'items' => [
-                                $item('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
+                                $item('Catat Pendapatan', 'bumdes.record-transaction', 'plus'),
                                 $item('Catat Pengeluaran', 'expenses.record', 'minus'),
                                 $rekapTransaksi,
                             ]],
@@ -137,7 +140,7 @@
                                 $item('Dashboard', 'direktur-bumdes.dashboard', 'chart'),
                             ]],
                             ['label' => 'Transaksi', 'items' => [
-                                $item('Catat Pendapatan', 'bumdes.record-transaction', 'pencil'),
+                                $item('Catat Pendapatan', 'bumdes.record-transaction', 'plus'),
                                 $item('Catat Pengeluaran', 'expenses.record', 'minus'),
                                 $rekapTransaksi,
                             ]],
@@ -154,7 +157,7 @@
                                     $item('Dashboard', 'dashboard.unit', 'chart'),
                                 ]],
                                 ['label' => 'Transaksi', 'items' => [
-                                    $item('Catat Pendapatan', 'unit.record-transaction', 'pencil'),
+                                    $item('Catat Pendapatan', 'unit.record-transaction', 'plus'),
                                     $item('Kelola Pendapatan', 'unit.manage-prices', 'cash'),
                                     $item('Catat Pengeluaran', 'unit.record-expense', 'minus'),
                                     $rekapTransaksi,
