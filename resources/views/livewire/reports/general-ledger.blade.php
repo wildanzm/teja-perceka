@@ -147,10 +147,10 @@
                                 <td class="px-5 py-4 min-w-[200px]">
                                     {{ $journal->description }}
                                 </td>
-                                <td class="px-5 py-4 text-right font-medium whitespace-nowrap {{ $journal->debit > 0 ? 'text-zinc-900' : 'text-zinc-400' }}">
+                                <td class="px-5 py-4 text-right font-medium whitespace-nowrap {{ $journal->debit > 0 ? 'text-zinc-900' : 'text-zinc-600' }}">
                                     {{ $journal->debit > 0 ? number_format($journal->debit, 0, ',', '.') : '-' }}
                                 </td>
-                                <td class="px-5 py-4 text-right font-medium whitespace-nowrap {{ $journal->credit > 0 ? 'text-zinc-900' : 'text-zinc-400' }}">
+                                <td class="px-5 py-4 text-right font-medium whitespace-nowrap {{ $journal->credit > 0 ? 'text-zinc-900' : 'text-zinc-600' }}">
                                     {{ $journal->credit > 0 ? number_format($journal->credit, 0, ',', '.') : '-' }}
                                 </td>
                                 <td class="px-5 py-4 text-right font-bold whitespace-nowrap bg-brand-50/30 text-brand-700">
@@ -159,8 +159,8 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-5 py-12 text-center text-zinc-500">
-                                    <svg class="size-10 text-zinc-400 mx-auto mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <td colspan="6" class="px-5 py-12 text-center text-zinc-600">
+                                    <svg class="size-10 text-zinc-500 mx-auto mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                       <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
                                     </svg>
                                     Belum ada data transaksi pada periode ini.
@@ -189,7 +189,7 @@
                 </svg>
             </div>
             <h3 class="text-lg font-bold text-zinc-900">Pilih Kode Akun</h3>
-            <p class="text-sm text-zinc-500 mt-1 max-w-sm">Silakan pilih Kode Akun pada filter di atas untuk melihat rincian Buku Besar.</p>
+            <p class="text-sm text-zinc-600 mt-1 max-w-sm">Silakan pilih Kode Akun pada filter di atas untuk melihat rincian Buku Besar.</p>
         </div>
         @endif
 

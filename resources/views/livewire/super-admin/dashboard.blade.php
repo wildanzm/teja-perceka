@@ -6,7 +6,7 @@
                 <span>Manajemen User</span>
             </a>
             <a href="{{ route('super-admin.activity-logs') }}" wire:navigate class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 font-semibold text-sm rounded-xl transition-colors shadow-sm">
-                <flux:icon icon="clock" class="size-4 text-zinc-500" />
+                <flux:icon icon="clock" class="size-4 text-zinc-600" />
                 <span>Log Aktivitas</span>
             </a>
         </x-slot:actions>
@@ -17,7 +17,7 @@
         <div class="bg-gradient-to-br from-emerald-50 via-white to-white border border-emerald-200/80 rounded-2xl p-5 shadow-sm">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Total Pengguna</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-zinc-600">Total Pengguna</p>
                     <h3 class="text-2xl font-bold text-zinc-900 mt-1">{{ number_format($totalUsers) }}</h3>
                 </div>
                 <div class="p-3 bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 rounded-xl">
@@ -29,7 +29,7 @@
         <div class="bg-gradient-to-br from-cyan-50 via-white to-white border border-cyan-200/80 rounded-2xl p-5 shadow-sm">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Unit Usaha</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-zinc-600">Unit Usaha</p>
                     <h3 class="text-2xl font-bold text-zinc-900 mt-1">{{ number_format($totalUnits) }}</h3>
                 </div>
                 <div class="p-3 bg-cyan-50 text-cyan-600 ring-1 ring-cyan-200/70 rounded-xl">
@@ -41,7 +41,7 @@
         <div class="bg-gradient-to-br from-purple-50 via-white to-white border border-purple-200/80 rounded-2xl p-5 shadow-sm">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Jumlah Role</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-zinc-600">Jumlah Role</p>
                     <h3 class="text-2xl font-bold text-zinc-900 mt-1">{{ number_format($totalRoles) }}</h3>
                 </div>
                 <div class="p-3 bg-purple-50 text-purple-600 ring-1 ring-purple-200/70 rounded-xl">
@@ -53,7 +53,7 @@
         <div class="bg-gradient-to-br from-amber-50 via-white to-white border border-amber-200/80 rounded-2xl p-5 shadow-sm">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Aktivitas Hari Ini</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-zinc-600">Aktivitas Hari Ini</p>
                     <h3 class="text-2xl font-bold text-zinc-900 mt-1">{{ number_format($todayActivities) }}</h3>
                 </div>
                 <div class="p-3 bg-amber-50 text-amber-600 ring-1 ring-amber-200/70 rounded-xl">
@@ -68,7 +68,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-2">
             <div>
                 <h2 class="text-lg font-bold text-zinc-900">Grafik Monitoring Penggunaan User</h2>
-                <p class="text-xs text-zinc-500">Trend aktivitas harian & penggunaan fitur penyamaran (7 Hari Terakhir)</p>
+                <p class="text-xs text-zinc-600">Trend aktivitas harian & penggunaan fitur penyamaran (7 Hari Terakhir)</p>
             </div>
             <a href="{{ route('super-admin.activity-logs') }}" wire:navigate class="text-xs font-semibold text-brand-600 hover:text-brand-700">Detail Audit Log →</a>
         </div>

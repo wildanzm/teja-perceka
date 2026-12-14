@@ -194,7 +194,7 @@
                         <div class="mb-2 flex items-center justify-between">
                             <p class="text-sm font-semibold text-zinc-900">{{ $entry['label'] }}</p>
                             <button type="button" @click="open = null" aria-label="Tutup menu"
-                                class="flex size-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800">
+                                class="flex size-9 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-800">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                     stroke-width="1.5" stroke="currentColor" class="size-5" aria-hidden="true">
                                     @foreach ($icons['close'] as $path)
@@ -211,7 +211,7 @@
                                     class="flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150 {{ $child['active'] ? 'font-semibold text-brand-700' : 'font-medium text-zinc-700 hover:text-brand-700' }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                         stroke-width="{{ $child['active'] ? 2 : 1.5 }}" stroke="currentColor"
-                                        class="size-5 shrink-0 {{ $child['active'] ? 'text-brand-700' : 'text-zinc-400' }}"
+                                        class="size-5 shrink-0 {{ $child['active'] ? 'text-brand-700' : 'text-zinc-500' }}"
                                         aria-hidden="true">
                                         {!! $renderIcon($child['icon']) !!}
                                     </svg>

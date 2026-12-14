@@ -6,12 +6,12 @@
     <x-settings.layout :heading="__('Profil')" :subheading="__('Perbarui nama dan alamat email Anda')">
         <div class="my-6 w-full space-y-6">
             <div class="flex flex-col gap-2 p-5 bg-white border border-zinc-200 rounded-xl shadow-sm">
-                <div class="text-sm font-medium text-zinc-500">Nama Lengkap</div>
+                <div class="text-sm font-medium text-zinc-600">Nama Lengkap</div>
                 <div class="text-lg font-semibold text-brand-900">{{ auth()->user()->name }}</div>
             </div>
 
             <div class="flex flex-col gap-2 p-5 bg-white border border-zinc-200 rounded-xl shadow-sm">
-                <div class="text-sm font-medium text-zinc-500">Alamat Email</div>
+                <div class="text-sm font-medium text-zinc-600">Alamat Email</div>
                 <div class="text-lg font-semibold text-brand-900 break-all">{{ auth()->user()->email }}</div>
 
                 @if ($this->hasUnverifiedEmail)
@@ -54,7 +54,7 @@
 
             <div
                 class="p-4 bg-zinc-50 rounded-xl border border-zinc-200 text-sm text-zinc-600 mt-6 flex items-start gap-3">
-                <svg class="size-5 text-zinc-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none"
+                <svg class="size-5 text-zinc-500 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none"
                     viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round"
                         d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
@@ -75,7 +75,7 @@
             <button type="button" wire:click="closeProfileModal" aria-label="Tutup" class="absolute inset-0 cursor-default bg-white/70 backdrop-blur-[3px]"></button>
             <div class="relative w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
                 <button type="button" wire:click="closeProfileModal" aria-label="Tutup"
-                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
+                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                     </svg>
@@ -88,7 +88,7 @@
                             </svg>
                         </span>
                         <h3 class="mt-3 text-lg font-semibold text-zinc-900">Edit Profil</h3>
-                        <p class="mt-1 text-sm text-zinc-500">Perbarui nama dan alamat email Anda.</p>
+                        <p class="mt-1 text-sm text-zinc-600">Perbarui nama dan alamat email Anda.</p>
                     </div>
 
                     <div class="flex flex-col gap-0.5">

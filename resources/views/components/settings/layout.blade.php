@@ -19,7 +19,7 @@
             <h2 class="text-xl font-semibold text-zinc-900">{{ $heading }}</h2>
         @endif
         @if (isset($subheading))
-            <p class="text-sm text-zinc-500 mt-1">{{ $subheading }}</p>
+            <p class="text-sm text-zinc-600 mt-1">{{ $subheading }}</p>
         @endif
 
         <div class="mt-5 w-full max-w-2xl">

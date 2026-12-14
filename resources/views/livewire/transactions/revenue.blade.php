@@ -60,11 +60,11 @@
     {{-- Category breakdown --}}
     @if($data['isEmpty'])
         <div class="bg-white rounded-2xl border-2 border-dashed border-zinc-200 p-8 sm:p-12 text-center mt-2 flex flex-col items-center justify-center min-h-[300px] min-w-0">
-            <div class="bg-zinc-100 text-zinc-400 p-4 rounded-full mb-4 inline-block">
+            <div class="bg-zinc-100 text-zinc-500 p-4 rounded-full mb-4 inline-block">
                 <flux:icon.document-magnifying-glass class="w-8 h-8" />
             </div>
             <h3 class="text-lg font-bold text-zinc-900 mb-2">Belum Ada Transaksi</h3>
-            <p class="text-zinc-500 text-sm max-w-md mx-auto mb-6">{{ $data['emptyMessage'] }}</p>
+            <p class="text-zinc-600 text-sm max-w-md mx-auto mb-6">{{ $data['emptyMessage'] }}</p>
             @if($this->isKepalaUnit)
                 <flux:button variant="primary" icon="plus" href="{{ route('unit.record-transaction') }}">
                     Catat Pendapatan Baru
@@ -81,7 +81,7 @@
                 <div class="mb-8 min-w-0">
                     @if($isConsolidated)
                         <div class="flex items-center gap-2 mb-4 px-1 min-w-0">
-                            <flux:icon.building-storefront class="w-5 h-5 text-zinc-400 shrink-0" />
+                            <flux:icon.building-storefront class="w-5 h-5 text-zinc-500 shrink-0" />
                             <h3 class="text-base font-bold text-zinc-800 uppercase tracking-wide truncate">{{ $unitName }}</h3>
                             <div class="flex-grow h-px bg-zinc-200 ml-2"></div>
                         </div>
@@ -102,14 +102,14 @@
                                         @endif
                                     </div>
                                     @if(in_array($row['type'], \App\Enums\CategoryType::quantityValues(), true))
-                                        <div class="flex flex-wrap items-center gap-1.5 text-sm text-zinc-500 font-medium min-w-0">
+                                        <div class="flex flex-wrap items-center gap-1.5 text-sm text-zinc-600 font-medium min-w-0">
                                             <span class="bg-zinc-100 text-zinc-600 px-2 py-0.5 rounded-md border border-zinc-200 shrink-0">{{ number_format($row['totalQuantity'], 0, ',', '.') }}</span>
                                             <span class="shrink-0">&times;</span>
                                             <span class="shrink-0">Rp {{ number_format($row['unit_price'], 0, ',', '.') }}</span>
                                         </div>
                                     @else
                                         <div class="inline-flex">
-                                            <span class="bg-zinc-100 text-zinc-500 px-2.5 py-0.5 rounded-md border border-zinc-200 text-xs font-semibold uppercase tracking-wider truncate">
+                                            <span class="bg-zinc-100 text-zinc-600 px-2.5 py-0.5 rounded-md border border-zinc-200 text-xs font-semibold uppercase tracking-wider truncate">
                                                 {{ $row['type'] === 'flat' ? 'Tarif Flat' : 'Manual / Bebas' }}
                                             </span>
                                         </div>

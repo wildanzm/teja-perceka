@@ -144,13 +144,13 @@
     {{-- Category breakdown --}}
     @if($data['isEmpty'])
         <div class="bg-white rounded-2xl border-2 border-dashed border-zinc-200 p-8 sm:p-12 text-center mt-2 flex flex-col items-center justify-center min-h-[300px] min-w-0">
-            <div class="bg-zinc-100 text-zinc-400 p-4 rounded-full mb-4 inline-block">
+            <div class="bg-zinc-100 text-zinc-500 p-4 rounded-full mb-4 inline-block">
                 <svg class="w-8 h-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                 </svg>
             </div>
             <h3 class="text-lg font-bold text-zinc-900 mb-2">Belum Ada Transaksi</h3>
-            <p class="text-zinc-500 text-sm max-w-md mx-auto mb-6">{{ $data['emptyMessage'] }}</p>
+            <p class="text-zinc-600 text-sm max-w-md mx-auto mb-6">{{ $data['emptyMessage'] }}</p>
             @if($this->isKepalaUnit)
                 <a href="{{ route('unit.record-transaction') }}"
                     class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-brand-600 rounded-xl hover:bg-brand-700 transition-colors shadow-sm">
@@ -172,7 +172,7 @@
                 <div class="mb-8 min-w-0">
                     @if($isKonsolidasi)
                         <div class="flex items-center gap-2 mb-4 px-1 min-w-0">
-                            <svg class="w-5 h-5 text-zinc-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                            <svg class="w-5 h-5 text-zinc-500 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614m-16.5 0a3.004 3.004 0 0 1-.621-4.72l1.189-1.19A1.5 1.5 0 0 1 5.378 3h13.243a1.5 1.5 0 0 1 1.06.44l1.19 1.189a3 3 0 0 1-.621 4.72M6.75 18h3.75a.75.75 0 0 0 .75-.75V13.5a.75.75 0 0 0-.75-.75H6.75a.75.75 0 0 0-.75.75v3.75c0 .414.336.75.75.75Z" />
                             </svg>
                             <h3 class="text-base font-bold text-zinc-800 uppercase tracking-wide truncate">{{ $unitName }}</h3>
@@ -188,14 +188,14 @@
                                 <div class="flex flex-col gap-1 flex-1 min-w-0">
                                     <p class="font-bold text-zinc-900 text-base break-words">{{ $row['category'] }}</p>
                                     @if(in_array($row['type'], \App\Enums\CategoryType::quantityValues(), true))
-                                        <div class="flex flex-wrap items-center gap-1.5 text-sm text-zinc-500 font-medium min-w-0">
+                                        <div class="flex flex-wrap items-center gap-1.5 text-sm text-zinc-600 font-medium min-w-0">
                                             <span class="bg-zinc-100 text-zinc-600 px-2 py-0.5 rounded-md border border-zinc-200 shrink-0">{{ number_format($row['totalQuantity'], 0, ',', '.') }}</span>
                                             <span class="shrink-0">&times;</span>
                                             <span class="shrink-0">Rp {{ number_format($row['unit_price'], 0, ',', '.') }}</span>
                                         </div>
                                     @else
                                         <div class="inline-flex">
-                                            <span class="bg-zinc-100 text-zinc-500 px-2.5 py-0.5 rounded-md border border-zinc-200 text-xs font-semibold uppercase tracking-wider truncate">
+                                            <span class="bg-zinc-100 text-zinc-600 px-2.5 py-0.5 rounded-md border border-zinc-200 text-xs font-semibold uppercase tracking-wider truncate">
                                                 {{ $row['type'] === 'flat' ? 'Tarif Flat' : 'Manual / Bebas' }}
                                             </span>
                                         </div>

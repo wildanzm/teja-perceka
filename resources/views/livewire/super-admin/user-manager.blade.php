@@ -15,7 +15,7 @@
     <div class="bg-white p-4 border border-zinc-200 rounded-2xl grid min-w-0 grid-cols-1 gap-4 shadow-sm sm:grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
         <div class="relative min-w-0">
             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <svg class="size-4 text-zinc-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <svg class="size-4 text-zinc-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                 </svg>
             </div>
@@ -43,7 +43,7 @@
     <div class="hidden md:block bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
-                <thead class="bg-zinc-50 text-zinc-500 uppercase text-[11px] font-semibold tracking-wider border-b border-zinc-200">
+                <thead class="bg-zinc-50 text-zinc-600 uppercase text-[11px] font-semibold tracking-wider border-b border-zinc-200">
                     <tr>
                         <th class="px-5 py-3.5">Pengguna</th>
                         <th class="px-5 py-3.5">Role</th>
@@ -58,7 +58,7 @@
                             <td class="px-5 py-4">
                                 <div class="min-w-0">
                                     <div class="font-bold text-zinc-900 truncate">{{ $user->name }}</div>
-                                    <div class="text-xs text-zinc-500 truncate">{{ $user->email }}</div>
+                                    <div class="text-xs text-zinc-600 truncate">{{ $user->email }}</div>
                                 </div>
                             </td>
                             <td class="px-5 py-4">
@@ -77,7 +77,7 @@
                                         <span class="size-1.5 rounded-full bg-emerald-500"></span> Aktif
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1 text-xs font-medium text-zinc-400">
+                                    <span class="inline-flex items-center gap-1 text-xs font-medium text-zinc-600">
                                         <span class="size-1.5 rounded-full bg-zinc-400"></span> Nonaktif
                                     </span>
                                 @endif
@@ -109,14 +109,14 @@
                                             </svg>
                                         </button>
                                     @else
-                                        <span class="text-xs text-zinc-400 italic ml-1">Akun Anda</span>
+                                        <span class="text-xs text-zinc-600 italic ml-1">Akun Anda</span>
                                     @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-8 text-center text-zinc-400 text-sm">
+                            <td colspan="5" class="px-5 py-8 text-center text-zinc-600 text-sm">
                                 Tidak ada pengguna yang ditemukan.
                             </td>
                         </tr>
@@ -140,7 +140,7 @@
                 <div class="px-4 py-3 flex items-start justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-sm font-bold text-zinc-900 truncate">{{ $user->name }}</p>
-                        <p class="text-xs text-zinc-500 truncate">{{ $user->email }}</p>
+                        <p class="text-xs text-zinc-600 truncate">{{ $user->email }}</p>
                         <div class="flex flex-wrap items-center gap-1.5 mt-2">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 {{ \App\Support\RoleLabels::label($user->getRoleNames()->first()) }}
@@ -150,7 +150,7 @@
                                     <span class="size-1.5 rounded-full bg-emerald-500"></span> Aktif
                                 </span>
                             @else
-                                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400">
+                                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-600">
                                     <span class="size-1.5 rounded-full bg-zinc-400"></span> Nonaktif
                                 </span>
                             @endif
@@ -174,7 +174,7 @@
                     </div>
                 </div>
                 <div class="px-4 py-3 border-t border-zinc-100 flex items-center justify-between gap-2">
-                    <p class="text-xs text-zinc-500 truncate">Unit: <span class="text-zinc-700 font-medium">{{ $user->businessUnit ? $user->businessUnit->name : '-' }}</span></p>
+                    <p class="text-xs text-zinc-600 truncate">Unit: <span class="text-zinc-700 font-medium">{{ $user->businessUnit ? $user->businessUnit->name : '-' }}</span></p>
                     @if(Auth::id() !== $user->id)
                         <form method="POST" action="{{ route('impersonate.start', $user) }}" class="inline-block shrink-0">
                             @csrf
@@ -186,13 +186,13 @@
                             </button>
                         </form>
                     @else
-                        <span class="text-xs text-zinc-400 italic shrink-0">Akun Anda</span>
+                        <span class="text-xs text-zinc-600 italic shrink-0">Akun Anda</span>
                     @endif
                 </div>
             </div>
         @empty
             <div class="bg-white rounded-2xl border-2 border-dashed border-zinc-200 p-8 text-center">
-                <p class="text-sm text-zinc-500">Tidak ada pengguna yang ditemukan.</p>
+                <p class="text-sm text-zinc-600">Tidak ada pengguna yang ditemukan.</p>
             </div>
         @endforelse
         @if ($users->hasPages())
@@ -222,10 +222,10 @@
                 <div class="flex items-start justify-between gap-4 mb-6">
                     <div>
                         <h2 class="text-lg font-bold text-zinc-900" id="modal-title">Edit Pengguna</h2>
-                        <p class="mt-0.5 text-sm text-zinc-500">Perbarui nama, email, hak akses, dan password.</p>
+                        <p class="mt-0.5 text-sm text-zinc-600">Perbarui nama, email, hak akses, dan password.</p>
                     </div>
                     <button type="button" wire:click="cancelEdit" aria-label="Tutup"
-                        class="flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+                        class="flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
                         <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                         </svg>
@@ -284,12 +284,12 @@
 
                     <div class="flex flex-col gap-4" x-data="{ showPassword: false, showConfirm: false }">
                         <div class="flex flex-col gap-1.5">
-                            <label for="edit_password" class="text-sm font-medium text-zinc-700">Password Baru <span class="font-normal text-zinc-400">(opsional)</span></label>
+                            <label for="edit_password" class="text-sm font-medium text-zinc-700">Password Baru <span class="font-normal text-zinc-600">(opsional)</span></label>
                             <div class="relative">
                                 <input id="edit_password" :type="showPassword ? 'text' : 'password'" wire:model.live.debounce.400ms="editPassword" autocomplete="new-password"
                                     placeholder="Kosongkan jika tidak diubah"
                                     class="w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-4 pr-11 py-3 text-base text-zinc-900 placeholder-zinc-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/15 transition outline-none @error('editPassword') border-red-400 @enderror">
-                                <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
+                                <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-500 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
                                     <svg x-show="!showPassword" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -308,7 +308,7 @@
                                 <input id="edit_password_confirmation" :type="showConfirm ? 'text' : 'password'" wire:model="editPassword_confirmation" autocomplete="new-password"
                                     placeholder="Ulangi password baru"
                                     class="w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-4 pr-11 py-3 text-base text-zinc-900 placeholder-zinc-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/15 transition outline-none">
-                                <button type="button" @click="showConfirm = !showConfirm" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showConfirm ? 'Sembunyikan password' : 'Tampilkan password'">
+                                <button type="button" @click="showConfirm = !showConfirm" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-500 hover:text-zinc-600 focus:outline-none" :aria-label="showConfirm ? 'Sembunyikan password' : 'Tampilkan password'">
                                     <svg x-show="!showConfirm" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -346,9 +346,9 @@
                 <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between gap-4 shrink-0">
                     <div>
                         <h2 class="text-base font-semibold text-zinc-900">Tambah User</h2>
-                        <p class="text-xs text-zinc-500 mt-0.5">Buat akun pengguna baru beserta hak aksesnya.</p>
+                        <p class="text-xs text-zinc-600 mt-0.5">Buat akun pengguna baru beserta hak aksesnya.</p>
                     </div>
-                    <button wire:click="closeCreate" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-600 transition-colors">
+                    <button wire:click="closeCreate" class="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-600 transition-colors">
                         <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -419,7 +419,7 @@
                                 <input id="create_password" :type="showPassword ? 'text' : 'password'" wire:model.live.debounce.400ms="createPassword" required autocomplete="new-password"
                                     placeholder="Min. 8 karakter"
                                     class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 pl-3.5 pr-11 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors @error('createPassword') border-red-400 @enderror">
-                                <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
+                                <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-500 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
                                     <svg x-show="!showPassword" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -444,7 +444,7 @@
                                 <input id="create_password_confirmation" :type="showConfirm ? 'text' : 'password'" wire:model="createPassword_confirmation" required autocomplete="new-password"
                                     placeholder="Ulangi password"
                                     class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 pl-3.5 pr-11 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors">
-                                <button type="button" @click="showConfirm = !showConfirm" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showConfirm ? 'Sembunyikan password' : 'Tampilkan password'">
+                                <button type="button" @click="showConfirm = !showConfirm" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-500 hover:text-zinc-600 focus:outline-none" :aria-label="showConfirm ? 'Sembunyikan password' : 'Tampilkan password'">
                                     <svg x-show="!showConfirm" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -489,7 +489,7 @@
                         </div>
                         <div>
                             <h2 class="text-lg font-semibold text-zinc-900">Hapus Pengguna?</h2>
-                            <p class="text-sm text-zinc-500 mt-0.5">Data yang dihapus tidak dapat dikembalikan.</p>
+                            <p class="text-sm text-zinc-600 mt-0.5">Data yang dihapus tidak dapat dikembalikan.</p>
                         </div>
                     </div>
                     <div class="flex justify-end gap-2 pt-1">

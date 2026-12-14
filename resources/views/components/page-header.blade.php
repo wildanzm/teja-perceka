@@ -7,7 +7,7 @@
             <div class="min-w-0">
                 <h1 class="text-xl sm:text-2xl font-semibold text-brand-900 leading-tight">{{ $title }}</h1>
                 @if ($description)
-                    <p class="text-sm text-zinc-500 mt-0.5 leading-relaxed">{{ $description }}</p>
+                    <p class="text-sm text-zinc-600 mt-0.5 leading-relaxed">{{ $description }}</p>
                 @endif
             </div>
         </div>

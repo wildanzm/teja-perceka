@@ -131,11 +131,11 @@
                     Kas Keluar
                 </span>
             </div>
-            <p class="mt-4 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Penyaluran Laba</p>
+            <p class="mt-4 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">Penyaluran Laba</p>
             <p class="mt-1 text-2xl font-bold tracking-tight text-zinc-900 tabular-nums">
                 Rp {{ number_format($this->totalOutflow, 0, ',', '.') }}
             </p>
-            <p class="mt-2 text-[11px] text-zinc-500">PADes Desa, bagi hasil, pajak, sosial, bonus</p>
+            <p class="mt-2 text-[11px] text-zinc-600">PADes Desa, bagi hasil, pajak, sosial, bonus</p>
         </div>
 
         {{-- Capital Reserve --}}
@@ -150,11 +150,11 @@
                     Laba Ditahan
                 </span>
             </div>
-            <p class="mt-4 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Cadangan Modal</p>
+            <p class="mt-4 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">Cadangan Modal</p>
             <p class="mt-1 text-2xl font-bold tracking-tight text-zinc-900 tabular-nums">
                 Rp {{ number_format($this->totalRetained, 0, ',', '.') }}
             </p>
-            <p class="mt-2 text-[11px] text-zinc-500">Disimpan untuk modal operasional BUMDes</p>
+            <p class="mt-2 text-[11px] text-zinc-600">Disimpan untuk modal operasional BUMDes</p>
         </div>
 
         {{-- Remaining Profit --}}
@@ -170,11 +170,11 @@
                     {{ $this->unallocatedProfit < 0 ? 'Melebihi Laba' : 'Belum Dibagi' }}
                 </span>
             </div>
-            <p class="mt-4 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Sisa Laba</p>
+            <p class="mt-4 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">Sisa Laba</p>
             <p class="mt-1 text-2xl font-bold tracking-tight tabular-nums {{ $this->unallocatedProfit < 0 ? 'text-red-600' : 'text-zinc-900' }}">
                 Rp {{ number_format($this->unallocatedProfit, 0, ',', '.') }}
             </p>
-            <p class="mt-2 text-[11px] text-zinc-500">
+            <p class="mt-2 text-[11px] text-zinc-600">
                 {{ $this->unallocatedProfit < 0 ? 'Periksa total alokasi periode ini' : 'Sisa laba bersih periode berjalan' }}
             </p>
         </div>
@@ -185,7 +185,7 @@
         <div class="px-4 sm:px-6 py-4 border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <p class="text-sm font-bold text-zinc-900 uppercase">BUMDESA TEJA PERCEKA</p>
-                <p class="text-xs text-zinc-500 mt-0.5">Rincian Pos Alokasi Laba - Periode {{ $this->periodLabel() }}</p>
+                <p class="text-xs text-zinc-600 mt-0.5">Rincian Pos Alokasi Laba - Periode {{ $this->periodLabel() }}</p>
             </div>
 
             @if($this->canEdit)
@@ -232,7 +232,7 @@
                             <td class="px-4 sm:px-6 py-3 text-zinc-800 pl-8 sm:pl-10">
                                 <div class="font-medium text-zinc-900">{{ $row['description'] }}</div>
                                 @if($row['account'])
-                                    <div class="text-[11px] text-zinc-500 font-mono">
+                                    <div class="text-[11px] text-zinc-600 font-mono">
                                         {{ $row['account']->code }} - {{ $row['account']->name }}
                                     </div>
                                 @endif
@@ -292,7 +292,7 @@
                         </tr>
                     @empty
                         <tr class="border-b border-zinc-100">
-                            <td class="px-4 sm:px-6 py-3 text-zinc-400 italic text-xs pl-8 sm:pl-10" colspan="{{ $this->canEdit ? 5 : 4 }}">
+                            <td class="px-4 sm:px-6 py-3 text-zinc-600 italic text-xs pl-8 sm:pl-10" colspan="{{ $this->canEdit ? 5 : 4 }}">
                                 - Belum ada pos Pengurang -
                             </td>
                         </tr>
@@ -322,7 +322,7 @@
                             <td class="px-4 sm:px-6 py-3 text-zinc-800 pl-8 sm:pl-10">
                                 <div class="font-medium text-zinc-900">{{ $row['description'] }}</div>
                                 @if($row['account'])
-                                    <div class="text-[11px] text-zinc-500 font-mono">
+                                    <div class="text-[11px] text-zinc-600 font-mono">
                                         {{ $row['account']->code }} - {{ $row['account']->name }}
                                     </div>
                                 @endif
@@ -382,7 +382,7 @@
                         </tr>
                     @empty
                         <tr class="border-b border-zinc-100">
-                            <td class="px-4 sm:px-6 py-3 text-zinc-400 italic text-xs pl-8 sm:pl-10" colspan="{{ $this->canEdit ? 5 : 4 }}">
+                            <td class="px-4 sm:px-6 py-3 text-zinc-600 italic text-xs pl-8 sm:pl-10" colspan="{{ $this->canEdit ? 5 : 4 }}">
                                 - Belum ada pos AD/ART -
                             </td>
                         </tr>
@@ -407,7 +407,7 @@
 
                     @if($this->allocationRows->count() === 0)
                         <tr>
-                            <td colspan="{{ $this->canEdit ? 5 : 4 }}" class="px-6 py-10 text-center text-zinc-500">
+                            <td colspan="{{ $this->canEdit ? 5 : 4 }}" class="px-6 py-10 text-center text-zinc-600">
                                 Belum ada pos alokasi untuk periode ini. Silakan klik tombol "Tambah Pos Alokasi".
                             </td>
                         </tr>
@@ -432,7 +432,7 @@
                             {{ $editingDescription ? 'Edit Pos Alokasi' : 'Tambah Pos Alokasi' }}
                         </h3>
                         <button type="button" wire:click="closeModal"
-                            class="flex items-center justify-center p-1 text-zinc-400 hover:text-zinc-600 transition-colors focus:outline-none"
+                            class="flex items-center justify-center p-1 text-zinc-500 hover:text-zinc-600 transition-colors focus:outline-none"
                             aria-label="Tutup modal">
                             <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -503,7 +503,7 @@
                                         x-on:input="if (parseFloat($el.value) > 100) { $el.value = '100'; $wire.set('formPercentage', '100'); }"
                                         placeholder="0"
                                         class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 pr-9 pl-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors" />
-                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-zinc-500 font-bold pointer-events-none">%</span>
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-zinc-600 font-bold pointer-events-none">%</span>
                                 </div>
                                 @error('formPercentage')
                                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -513,7 +513,7 @@
                             <div>
                                 <label for="formAmount" class="block text-sm font-medium text-zinc-700 mb-1.5">Nominal <span class="text-red-500">*</span></label>
                                 <div class="relative">
-                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-zinc-500 font-medium pointer-events-none">Rp</span>
+                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-zinc-600 font-medium pointer-events-none">Rp</span>
                                     <input type="text" inputmode="numeric" data-rupiah id="formAmount" wire:model.live.debounce.300ms="formAmount" placeholder="0"
                                         class="w-full rounded-xl border-2 border-zinc-200 text-zinc-900 pl-10 pr-3.5 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors" />
                                 </div>
@@ -574,10 +574,10 @@
                             <h3 id="closing-modal-title" class="text-base font-semibold text-zinc-900 leading-tight">
                                 Tetapkan Alokasi Laba
                             </h3>
-                            <p class="text-xs text-zinc-500 mt-0.5">Periode: <span class="font-medium text-zinc-700">{{ $this->periodLabel() }}</span></p>
+                            <p class="text-xs text-zinc-600 mt-0.5">Periode: <span class="font-medium text-zinc-700">{{ $this->periodLabel() }}</span></p>
                         </div>
                         <button type="button" wire:click="$set('showClosingConfirmModal', false)"
-                            class="flex items-center justify-center p-1 text-zinc-400 hover:text-zinc-600 transition-colors focus:outline-none"
+                            class="flex items-center justify-center p-1 text-zinc-500 hover:text-zinc-600 transition-colors focus:outline-none"
                             aria-label="Tutup modal">
                             <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -660,7 +660,7 @@
                             </svg>
                         </div>
                         <h3 id="rollback-modal-title" class="text-center text-lg font-bold text-zinc-900 mb-3">Batalkan Alokasi?</h3>
-                        <p class="text-left text-sm text-zinc-500 leading-relaxed">
+                        <p class="text-left text-sm text-zinc-600 leading-relaxed">
                             Alokasi otomatis untuk periode <strong>{{ $this->periodLabel() }}</strong> akan dihapus dari buku besar. Saldo kas dan cadangan modal akan kembali ke kondisi sebelum alokasi diterapkan.
                         </p>
                     </div>
@@ -693,7 +693,7 @@
                             </svg>
                         </div>
                         <h3 id="delete-modal-title" class="text-center text-lg font-bold text-zinc-900 mb-3">Hapus Pos Alokasi</h3>
-                        <p class="text-left text-sm text-zinc-500 leading-relaxed">
+                        <p class="text-left text-sm text-zinc-600 leading-relaxed">
                             Apakah Anda yakin ingin menghapus pos alokasi <strong>"{{ $deleteDescription }}"</strong>? Data pos ini akan dinonaktifkan khusus untuk periode <strong>{{ $this->periodLabel() }}</strong>.
                         </p>
                     </div>

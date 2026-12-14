@@ -8,7 +8,7 @@
             <div class="grid min-w-0 grid-cols-1 gap-3 mb-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <div class="relative min-w-0">
                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <svg class="size-6 text-zinc-400" xmlns="http://www.w3.org/2000/svg" fill="none"
+                        <svg class="size-6 text-zinc-500" xmlns="http://www.w3.org/2000/svg" fill="none"
                             viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
@@ -73,8 +73,8 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-6 py-8 text-center text-zinc-500">
-                                    <svg class="size-10 text-zinc-400 mx-auto mb-3" xmlns="http://www.w3.org/2000/svg"
+                                <td colspan="4" class="px-6 py-8 text-center text-zinc-600">
+                                    <svg class="size-10 text-zinc-500 mx-auto mb-3" xmlns="http://www.w3.org/2000/svg"
                                         fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round"
                                             d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
@@ -115,24 +115,24 @@
                             </div>
                         </div>
                         <div class="px-4 py-3">
-                            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-0.5">Email</p>
+                            <p class="text-xs font-medium text-zinc-600 uppercase tracking-wider mb-0.5">Email</p>
                             <p class="text-sm text-zinc-800 break-all">{{ $user->email }}</p>
                         </div>
                         @if ($user->businessUnit)
                             <div class="px-4 py-3 border-t border-zinc-100">
-                                <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-0.5">Unit Usaha</p>
+                                <p class="text-xs font-medium text-zinc-600 uppercase tracking-wider mb-0.5">Unit Usaha</p>
                                 <p class="text-sm text-zinc-800">{{ $user->businessUnit->name }}</p>
                             </div>
                         @endif
                     </div>
                 @empty
                     <div class="bg-white rounded-2xl border-2 border-dashed border-zinc-200 p-8 text-center">
-                        <svg class="size-10 text-zinc-400 mx-auto mb-3" xmlns="http://www.w3.org/2000/svg"
+                        <svg class="size-10 text-zinc-500 mx-auto mb-3" xmlns="http://www.w3.org/2000/svg"
                             fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                         </svg>
-                        <p class="text-sm text-zinc-500">Tidak ada data pengguna ditemukan.</p>
+                        <p class="text-sm text-zinc-600">Tidak ada data pengguna ditemukan.</p>
                     </div>
                 @endforelse
             </div>
@@ -166,10 +166,10 @@
                 <div class="flex items-start justify-between gap-4 mb-6">
                     <div>
                         <h2 class="text-lg font-bold text-zinc-900" id="modal-title">Edit Profil Pengguna</h2>
-                        <p class="mt-1 text-sm text-zinc-500">Perbarui nama, email, hak akses, dan password pengguna.</p>
+                        <p class="mt-1 text-sm text-zinc-600">Perbarui nama, email, hak akses, dan password pengguna.</p>
                     </div>
                     <button type="button" wire:click="cancelEdit" aria-label="Tutup"
-                        class="flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+                        class="flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
                         <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                         </svg>
@@ -224,7 +224,7 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="flex flex-col gap-1.5">
-                            <label for="edit_password" class="text-sm font-medium text-zinc-700">Password Baru <span class="font-normal text-zinc-400">(opsional)</span></label>
+                            <label for="edit_password" class="text-sm font-medium text-zinc-700">Password Baru <span class="font-normal text-zinc-600">(opsional)</span></label>
                             <input id="edit_password" type="password" wire:model.live.debounce.400ms="editPassword" autocomplete="new-password"
                                 placeholder="Kosongkan jika tidak diubah"
                                 class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-base text-zinc-900 placeholder-zinc-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/15 transition outline-none @error('editPassword') border-red-400 @enderror">
@@ -274,10 +274,10 @@
                         </div>
                         <div>
                             <h2 class="text-base font-semibold text-zinc-900">Tambah User</h2>
-                            <p class="text-xs text-zinc-500 mt-0.5">Buat akun pengguna baru beserta hak aksesnya.</p>
+                            <p class="text-xs text-zinc-600 mt-0.5">Buat akun pengguna baru beserta hak aksesnya.</p>
                         </div>
                     </div>
-                    <button wire:click="closeCreate" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-600 transition-colors">
+                    <button wire:click="closeCreate" class="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-600 transition-colors">
                         <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>

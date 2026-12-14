@@ -7,7 +7,7 @@
         </span>
         <div class="min-w-0 flex-1">
             <h4 class="text-base font-semibold text-zinc-900">Kode Pemulihan 2FA</h4>
-            <p class="text-sm text-zinc-500 mt-0.5">Kode cadangan untuk masuk jika HP atau aplikasi authenticator hilang. Simpan di tempat aman.</p>
+            <p class="text-sm text-zinc-600 mt-0.5">Kode cadangan untuk masuk jika HP atau aplikasi authenticator hilang. Simpan di tempat aman.</p>
             <div class="mt-2 rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3 text-xs text-zinc-600 leading-relaxed">
                 Klik Lihat kode pemulihan, salin semua kode, lalu simpan di pengelola kata sandi atau catatan aman. Satu kode hanya bisa dipakai satu kali.
             </div>
@@ -58,7 +58,7 @@
                         </div>
                     @endforeach
                 </div>
-                <p class="text-xs text-zinc-500">
+                <p class="text-xs text-zinc-600">
                     Setiap kode hanya bisa dipakai satu kali dan hangus setelah dipakai. Jika habis, klik Buat ulang kode di atas.
                 </p>
             @endif

@@ -133,6 +133,14 @@
     }
 }
 
+/* Flat page canvas one step below white, so cards read as the foreground
+   without any gradient competing with the text on it. */
+@layer components {
+    .app-canvas {
+        background-color: #f7f9f7;
+    }
+}
+
 [data-flux-field]:not(ui-radio, ui-checkbox) {
     @apply grid gap-2;
 }

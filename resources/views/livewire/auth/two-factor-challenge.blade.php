@@ -8,8 +8,8 @@
             </span>
             <h1 class="mt-3 text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl" x-show="!showRecoveryInput">Kode Autentikasi</h1>
             <h1 class="mt-3 text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl" x-show="showRecoveryInput" x-cloak>Kode Pemulihan</h1>
-            <p class="mt-1 text-sm text-zinc-500" x-show="!showRecoveryInput">Masukkan kode 6 digit dari aplikasi authenticator Anda.</p>
-            <p class="mt-1 text-sm text-zinc-500" x-show="showRecoveryInput" x-cloak>Masukkan salah satu kode pemulihan darurat Anda.</p>
+            <p class="mt-1 text-sm text-zinc-600" x-show="!showRecoveryInput">Masukkan kode 6 digit dari aplikasi authenticator Anda.</p>
+            <p class="mt-1 text-sm text-zinc-600" x-show="showRecoveryInput" x-cloak>Masukkan salah satu kode pemulihan darurat Anda.</p>
         </div>
 
             <form method="POST" action="{{ route('two-factor.login.store') }}" class="flex flex-col gap-4" x-ref="challengeForm" @submit="submitting = true">
@@ -27,7 +27,7 @@
                         </template>
                     </div>
                     <input type="hidden" name="code" :value="codeValue">
-                    <p class="mt-2 text-center text-xs text-zinc-500">Kode berubah setiap 30 detik. Tunggu kode baru jika kedaluwarsa.</p>
+                    <p class="mt-2 text-center text-xs text-zinc-600">Kode berubah setiap 30 detik. Tunggu kode baru jika kedaluwarsa.</p>
                     @error('code')
                         <p class="mt-1 text-center text-xs text-red-600">{{ $message }}</p>
                     @enderror
@@ -52,7 +52,7 @@
             </form>
 
             <div class="mt-4 text-center text-sm">
-                <span class="text-zinc-400">atau Anda bisa </span>
+                <span class="text-zinc-600">atau Anda bisa </span>
                 <button type="button" @click="toggleInput()" class="font-medium text-brand-600 hover:text-brand-700 hover:underline">
                     <span x-show="!showRecoveryInput">masuk dengan kode pemulihan</span>
                     <span x-show="showRecoveryInput" x-cloak>masuk dengan kode autentikasi</span>

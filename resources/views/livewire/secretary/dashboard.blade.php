@@ -13,7 +13,7 @@
                     </svg>
                 </div>
                 <div class="flex flex-col">
-                    <h3 class="text-sm font-semibold text-zinc-500">Total Pemasukan</h3>
+                    <h3 class="text-sm font-semibold text-zinc-600">Total Pemasukan</h3>
                     <p class="mt-1 text-2xl font-bold text-zinc-900">Rp {{ number_format($income, 0, ',', '.') }}</p>
                 </div>
             </div>
@@ -26,7 +26,7 @@
                     </svg>
                 </div>
                 <div class="flex flex-col">
-                    <h3 class="text-sm font-semibold text-zinc-500">Total Pengeluaran</h3>
+                    <h3 class="text-sm font-semibold text-zinc-600">Total Pengeluaran</h3>
                     <p class="mt-1 text-2xl font-bold text-zinc-900">Rp {{ number_format($expenses, 0, ',', '.') }}</p>
                 </div>
             </div>
@@ -39,7 +39,7 @@
                     </svg>
                 </div>
                 <div class="flex flex-col">
-                    <h3 class="text-sm font-semibold text-zinc-500">Laba Bersih</h3>
+                    <h3 class="text-sm font-semibold text-zinc-600">Laba Bersih</h3>
                     <p class="mt-1 text-2xl font-bold text-emerald-600">Rp {{ number_format($netIncome, 0, ',', '.') }}</p>
                 </div>
             </div>

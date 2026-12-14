@@ -91,7 +91,7 @@
                                     label="Tipe Kategori"
                                     placeholder="Pilih tipe kategori"
                                     :error="$errors->first('categoryType')" />
-                                <p id="create-category-type-help" class="text-xs leading-relaxed text-zinc-500">
+                                <p id="create-category-type-help" class="text-xs leading-relaxed text-zinc-600">
                                     @if ($categoryType === 'harga_x_qty')
                                         Pendapatan = harga satuan × jumlah pengunjung/item.
                                     @elseif ($categoryType === 'tahunan')
@@ -111,7 +111,7 @@
                                     </label>
                                     <div class="relative">
                                         <span aria-hidden="true"
-                                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm font-medium text-zinc-500">Rp</span>
+                                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm font-medium text-zinc-600">Rp</span>
                                         <input type="text" inputmode="numeric" id="create-category-price"
                                             wire:model="categoryPrice" placeholder="0"
                                             aria-invalid="{{ $errors->has('categoryPrice') ? 'true' : 'false' }}"
@@ -127,9 +127,9 @@
                                 </div>
                             @else
                                 <div class="flex flex-col gap-1.5">
-                                    <span class="text-sm font-semibold text-zinc-500">Harga</span>
+                                    <span class="text-sm font-semibold text-zinc-600">Harga</span>
                                     <div
-                                        class="flex h-11 w-full items-center rounded-xl border-2 border-zinc-100 bg-zinc-50 px-3.5 text-sm italic text-zinc-500">
+                                        class="flex h-11 w-full items-center rounded-xl border-2 border-zinc-100 bg-zinc-50 px-3.5 text-sm italic text-zinc-600">
                                         Tidak ada — diisi bebas saat transaksi
                                     </div>
                                 </div>
@@ -166,7 +166,7 @@
     {{-- Existing category list (price editing) --}}
     <div>
         <h2 class="text-base font-semibold text-zinc-700 mb-3 flex items-center gap-2">
-            <svg class="size-4 text-zinc-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <svg class="size-4 text-zinc-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
             </svg>
             Edit Harga Kategori
@@ -206,7 +206,7 @@
                             </label>
                             <div class="relative mt-1">
                                 <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                    <span class="text-zinc-500 font-medium text-lg sm:text-xl">Rp</span>
+                                    <span class="text-zinc-600 font-medium text-lg sm:text-xl">Rp</span>
                                 </div>
                                 <input type="text" inputmode="numeric" data-rupiah id="price_{{ $category->id }}"
                                     wire:model="prices.{{ $category->id }}"
@@ -236,7 +236,7 @@
                 </div>
             @empty
                 <div class="md:col-span-2 bg-zinc-50 rounded-2xl border border-zinc-200 p-8 text-center">
-                    <p class="text-zinc-500 text-sm">Belum ada kategori dengan harga tetap. Tambahkan kategori baru di atas.</p>
+                    <p class="text-zinc-600 text-sm">Belum ada kategori dengan harga tetap. Tambahkan kategori baru di atas.</p>
                 </div>
             @endforelse
         </div>
@@ -245,8 +245,8 @@
     {{-- Free-type categories (read-only, info only) --}}
     @if ($bebasCategories->count() > 0)
         <div>
-            <h2 class="text-base font-semibold text-zinc-500 mb-3 flex items-center gap-2">
-                <svg class="size-4 text-zinc-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <h2 class="text-base font-semibold text-zinc-600 mb-3 flex items-center gap-2">
+                <svg class="size-4 text-zinc-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
                 </svg>
                 Kategori Nominal Bebas
@@ -256,7 +256,7 @@
                     <div class="group bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-3 flex justify-between items-start gap-2">
                         <div class="flex flex-col gap-1">
                             <span class="text-sm font-semibold text-zinc-700">{{ $category->name }}</span>
-                            <span class="text-xs text-zinc-400">Bebas — nominal diisi tiap transaksi</span>
+                            <span class="text-xs text-zinc-600">Bebas — nominal diisi tiap transaksi</span>
                         </div>
                         <div class="flex items-center shrink-0 gap-1.5">
                             <button type="button" wire:click="editCategory({{ $category->id }})" title="Edit Kategori"
@@ -284,7 +284,7 @@
             <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg animate-in fade-in zoom-in-95 duration-200">
                 <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
                     <h3 class="text-lg font-bold text-zinc-900">Edit Kategori Pendapatan</h3>
-                    <button type="button" wire:click="$set('showEditModal', false)" class="text-zinc-400 hover:text-zinc-600 transition-colors">
+                    <button type="button" wire:click="$set('showEditModal', false)" class="text-zinc-500 hover:text-zinc-600 transition-colors">
                         <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -353,7 +353,7 @@
                         </svg>
                     </div>
                     <h3 class="text-lg font-bold text-zinc-900">Hapus Kategori?</h3>
-                    <p class="text-sm text-zinc-500 leading-relaxed">
+                    <p class="text-sm text-zinc-600 leading-relaxed">
                         Yakin ingin menghapus kategori <span class="font-bold text-zinc-700">"{{ $deleteCategoryName }}"</span>?
                         <br><br>Data transaksi lama tidak akan hilang, namun kategori tidak akan bisa dihapus jika sudah pernah digunakan dalam transaksi.
                     </p>

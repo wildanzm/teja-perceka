@@ -139,7 +139,7 @@
             <div class="flex flex-col gap-1.5">
                 <label for="input-cari-jurnal" class="text-sm font-medium text-zinc-700">Cari Transaksi</label>
                 <div class="relative">
-                    <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-500 pointer-events-none"
+                    <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-600 pointer-events-none"
                         xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
                         aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -151,7 +151,7 @@
                         placeholder="Cari keterangan, bukti, kode, atau nama akun..."
                         id="input-cari-jurnal"
                         maxlength="100"
-                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-zinc-200 text-sm text-zinc-900 placeholder:text-zinc-500 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors"
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-zinc-200 text-sm text-zinc-900 placeholder:text-zinc-600 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none transition-colors"
                     >
                 </div>
             </div>

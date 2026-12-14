@@ -6,7 +6,7 @@
             </svg>
         </span>
         <h1 class="text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl">Login Berhasil!</h1>
-        <p class="text-sm text-zinc-500">Selamat datang kembali, {{ $name }}. Anda akan dialihkan ke dashboard. <a href="{{ $next }}" class="font-medium text-brand-600 hover:underline">Klik di sini jika tidak dialihkan</a></p>
+        <p class="text-sm text-zinc-600">Selamat datang kembali, {{ $name }}. Anda akan dialihkan ke dashboard. <a href="{{ $next }}" class="font-medium text-brand-600 hover:underline">Klik di sini jika tidak dialihkan</a></p>
     </div>
 
     <script id="login-success-toast">

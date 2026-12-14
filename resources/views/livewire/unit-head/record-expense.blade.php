@@ -28,7 +28,7 @@
             <div class="flex flex-col gap-4">
                 {{-- Title row --}}
                 <div class="flex items-center gap-2">
-                    <svg class="size-5 text-zinc-500 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
+                    <svg class="size-5 text-zinc-600 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
                         viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
@@ -111,7 +111,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-12 text-center text-zinc-500 text-sm">
+                            <td colspan="6" class="py-12 text-center text-zinc-600 text-sm">
                                 <svg class="size-10 text-zinc-300 mx-auto" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
                                     fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -141,8 +141,8 @@
             @forelse($history as $journal)
                 <div class="p-4 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-zinc-500">{{ $journal->transaction_date?->translatedFormat('d M Y') ?? '-' }}</span>
-                        <span class="text-xs text-zinc-500">{{ $journal->voucher_number }}</span>
+                        <span class="text-xs text-zinc-600">{{ $journal->transaction_date?->translatedFormat('d M Y') ?? '-' }}</span>
+                        <span class="text-xs text-zinc-600">{{ $journal->voucher_number }}</span>
                     </div>
                     <p class="text-sm text-zinc-700">{{ $journal->description }}</p>
                     <div class="flex items-center gap-2">
@@ -174,7 +174,7 @@
                     </div>
                 </div>
             @empty
-                <div class="p-12 text-center text-zinc-500 text-sm">
+                <div class="p-12 text-center text-zinc-600 text-sm">
                     Belum ada catatan pengeluaran pada periode ini.
                 </div>
             @endforelse
@@ -249,7 +249,7 @@
                                     <div>
                                         <label for="nominal-{{ $index }}" class="block text-sm font-medium text-zinc-700 mb-1.5">Nominal</label>
                                         <div class="relative">
-                                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-zinc-500 font-medium pointer-events-none">Rp</span>
+                                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-zinc-600 font-medium pointer-events-none">Rp</span>
                                             <input type="text" inputmode="numeric" data-rupiah id="nominal-{{ $index }}" wire:model.live.debounce.300ms="items.{{ $index }}.amount" placeholder="0"
                                                 aria-invalid="{{ $errors->has("items.{$index}.amount") ? 'true' : 'false' }}"
                                                 @error("items.{$index}.amount") aria-describedby="expense-item-amount-error-{{ $index }}" @enderror
@@ -353,7 +353,7 @@
                         <div>
                             <label for="editAmount" class="block text-sm font-medium text-zinc-700 mb-1.5">Nominal</label>
                             <div class="relative">
-                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-zinc-500 font-medium pointer-events-none">Rp</span>
+                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-zinc-600 font-medium pointer-events-none">Rp</span>
                                 <input type="text" inputmode="numeric" data-rupiah id="editAmount" wire:model.live.debounce.300ms="editAmount" placeholder="0"
                                     aria-invalid="{{ $errors->has('editAmount') ? 'true' : 'false' }}"
                                     @error('editAmount') aria-describedby="edit-amount-error" @enderror

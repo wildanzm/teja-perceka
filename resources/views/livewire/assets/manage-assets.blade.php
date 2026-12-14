@@ -20,7 +20,7 @@
     {{-- Search --}}
     <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm p-4 sm:p-5">
         <div class="relative min-w-0">
-            <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 pointer-events-none"
+            <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-500 pointer-events-none"
                 xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round"
                     d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
@@ -40,14 +40,14 @@
         @if($this->assets->isEmpty())
             <div class="py-16 px-6 text-center flex flex-col items-center justify-center">
                 <div class="size-14 rounded-full bg-zinc-100 flex items-center justify-center mb-4">
-                    <svg class="size-7 text-zinc-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <svg class="size-7 text-zinc-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
                     </svg>
                 </div>
                 <h3 class="text-base font-semibold text-zinc-900 mb-1">
                     {{ $search ? 'Aset Tidak Ditemukan' : 'Belum Ada Aset' }}
                 </h3>
-                <p class="text-sm text-zinc-500 max-w-xs mx-auto">
+                <p class="text-sm text-zinc-600 max-w-xs mx-auto">
                     {{ $search ? 'Coba kata kunci yang berbeda.' : 'Klik tombol "Tambah Aset" untuk menambahkan inventaris aset BUMDes.' }}
                 </p>
             </div>
@@ -55,7 +55,7 @@
             {{-- Desktop table --}}
             <div class="hidden sm:block overflow-x-auto">
                 <table class="w-full text-sm text-left">
-                    <thead class="bg-zinc-50 border-b border-zinc-200 text-zinc-500">
+                    <thead class="bg-zinc-50 border-b border-zinc-200 text-zinc-600">
                         <tr>
                             <th class="px-5 py-3 font-semibold uppercase tracking-wider text-xs w-12">No</th>
                             <th class="px-5 py-3 font-semibold uppercase tracking-wider text-xs">Nama Aset</th>
@@ -70,7 +70,7 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach($this->assets as $index => $asset)
                             <tr class="hover:bg-zinc-50 transition-colors">
-                                <td class="px-5 py-4 text-zinc-400 text-xs">
+                                <td class="px-5 py-4 text-zinc-600 text-xs">
                                     {{ ($this->assets->currentPage() - 1) * $this->assets->perPage() + $loop->iteration }}
                                 </td>
                                 <td class="px-5 py-4">
@@ -85,10 +85,10 @@
                                     @if($asset->price > 0)
                                         <span class="font-semibold text-zinc-800">Rp {{ number_format($asset->price, 0, ',', '.') }}</span>
                                     @else
-                                        <span class="text-zinc-400 text-xs">—</span>
+                                        <span class="text-zinc-500 text-xs">—</span>
                                     @endif
                                 </td>
-                                <td class="px-5 py-4 text-zinc-500 max-w-xs">
+                                <td class="px-5 py-4 text-zinc-600 max-w-xs">
                                     {{ $asset->description ?? '-' }}
                                 </td>
                                 @if($this->canManage)
@@ -125,7 +125,7 @@
                     <div class="p-4 flex items-start justify-between gap-3">
                         <div class="flex-1 min-w-0">
                             <p class="font-semibold text-zinc-900 text-sm">{{ $asset->name }}</p>
-                            <p class="text-xs text-zinc-500 mt-0.5">{{ $asset->description ?? 'Tidak ada keterangan' }}</p>
+                            <p class="text-xs text-zinc-600 mt-0.5">{{ $asset->description ?? 'Tidak ada keterangan' }}</p>
                             <div class="flex items-center gap-1.5 mt-2 flex-wrap">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-700 font-semibold text-xs border border-zinc-200">
                                     {{ number_format($asset->quantity, 0, ',', '.') }} {{ $asset->unit }}
@@ -201,7 +201,7 @@
                     </h2>
                     <button
                         wire:click="closeModal"
-                        class="size-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200 transition-colors"
+                        class="size-8 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200 transition-colors"
                     >
                         <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -267,10 +267,10 @@
                     {{-- Acquisition cost --}}
                     <div class="flex flex-col gap-1.5">
                         <label for="modal-harga" class="text-sm font-medium text-zinc-700">
-                            Harga Perolehan <span class="text-zinc-400 font-normal">(opsional)</span>
+                            Harga Perolehan <span class="text-zinc-600 font-normal">(opsional)</span>
                         </label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-zinc-500 text-sm font-medium pointer-events-none">Rp</span>
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-zinc-600 text-sm font-medium pointer-events-none">Rp</span>
                             <input
                                 type="text"
                                 inputmode="numeric"
@@ -289,7 +289,7 @@
                     {{-- Description --}}
                     <div class="flex flex-col gap-1.5">
                         <label for="modal-keterangan" class="text-sm font-medium text-zinc-700">
-                            Keterangan <span class="text-zinc-400 font-normal">(opsional)</span>
+                            Keterangan <span class="text-zinc-600 font-normal">(opsional)</span>
                         </label>
                         <textarea
                             id="modal-keterangan"

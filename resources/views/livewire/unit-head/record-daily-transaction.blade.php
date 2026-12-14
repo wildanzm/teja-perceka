@@ -70,7 +70,7 @@
                     </svg>
                 </div>
                 <h2 class="text-xl font-bold text-brand-900 mb-2">Transaksi Sudah Dicatat</h2>
-                <p class="text-zinc-500 mb-6 max-w-md">
+                <p class="text-zinc-600 mb-6 max-w-md">
                     Anda sudah mencatat transaksi untuk {{ $isWeekly ? 'minggu' : 'tanggal' }} ini
                     ({{ \App\Support\SafeDates::day($transactionDate)->translatedFormat('d F Y') }}).
                     Silakan cek halaman Rekap Transaksi untuk melihat atau mengubah detailnya.
@@ -130,7 +130,7 @@
                                         @enderror
                                     </div>
                                     <div class="w-full sm:flex-1 sm:text-right">
-                                        <div class="text-xs text-zinc-500 mb-1 font-medium uppercase tracking-wider">
+                                        <div class="text-xs text-zinc-600 mb-1 font-medium uppercase tracking-wider">
                                             Subtotal</div>
                                         <div class="text-lg font-semibold text-brand-700">
                                             Rp {{ number_format($input['subtotal'], 0, ',', '.') }}
@@ -156,7 +156,7 @@
                                 <div class="flex flex-col gap-1.5">
                                     <div class="w-full sm:w-96 relative">
                                         <span
-                                            class="absolute inset-y-0 left-0 flex items-center pl-4 text-zinc-500 font-medium pointer-events-none">Rp</span>
+                                            class="absolute inset-y-0 left-0 flex items-center pl-4 text-zinc-600 font-medium pointer-events-none">Rp</span>
                                         <input type="text" id="category-input-{{ $id }}" inputmode="numeric" data-rupiah placeholder="0"
                                             wire:model.live.debounce.300ms="inputs.{{ $id }}.amount"
                                             aria-invalid="{{ $errors->has("inputs.{$id}.amount") ? 'true' : 'false' }}"
@@ -244,7 +244,7 @@
                 </div>
                 <div>
                     <flux:heading size="lg">Input Ganda Ditolak</flux:heading>
-                    <flux:subheading class="mt-2 text-zinc-500">
+                    <flux:subheading class="mt-2 text-zinc-600">
                         Data transaksi untuk periode/tanggal ini sudah pernah diinput.<br>
                         Sistem memblokir input ganda. Silakan edit data yang sudah ada di Rekap Transaksi.
                     </flux:subheading>

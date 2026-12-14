@@ -16,7 +16,7 @@
                     </span>
                     <div class="min-w-0 flex-1">
                         <h3 class="text-base font-semibold text-zinc-900">Kata Sandi</h3>
-                        <p class="text-sm text-zinc-500 mt-0.5">Gunakan kata sandi kuat minimal 8 karakter dengan kombinasi huruf dan angka.</p>
+                        <p class="text-sm text-zinc-600 mt-0.5">Gunakan kata sandi kuat minimal 8 karakter dengan kombinasi huruf dan angka.</p>
                         <div class="mt-3">
                             <button type="button" wire:click="openPasswordModal" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-brand-600 text-white hover:bg-brand-700 font-semibold text-sm rounded-xl transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 active:bg-brand-800">Ubah Kata Sandi</button>
                         </div>
@@ -45,13 +45,13 @@
                                         Aktif
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-zinc-500/10 border border-zinc-500/20 px-2.5 py-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-zinc-500/10 border border-zinc-500/20 px-2.5 py-1 text-xs font-semibold text-zinc-600 dark:text-zinc-500">
                                         <span class="size-1.5 rounded-full bg-zinc-400"></span>
                                         Nonaktif
                                     </span>
                                 @endif
                             </div>
-                            <p class="text-sm text-zinc-500 mt-0.5">Lapisan keamanan tambahan. Setiap masuk, Anda diminta kode 6 digit dari aplikasi authenticator selain kata sandi.</p>
+                            <p class="text-sm text-zinc-600 mt-0.5">Lapisan keamanan tambahan. Setiap masuk, Anda diminta kode 6 digit dari aplikasi authenticator selain kata sandi.</p>
                             <div class="mt-3 rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3 text-xs text-zinc-600 leading-relaxed">
                                 <p class="font-semibold text-zinc-700">Cara pakai</p>
                                 <ol class="mt-1 list-decimal pl-4 space-y-0.5">
@@ -99,7 +99,7 @@
                                     </span>
                                 @endif
                             </div>
-                            <p class="text-sm text-zinc-500 mt-0.5">Masuk tanpa kata sandi memakai fingerprint, Face ID, atau PIN perangkat Anda.</p>
+                            <p class="text-sm text-zinc-600 mt-0.5">Masuk tanpa kata sandi memakai fingerprint, Face ID, atau PIN perangkat Anda.</p>
                             <div class="mt-3 rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3 text-xs text-zinc-600 leading-relaxed">
                                 <p class="font-semibold text-zinc-700">Cara pakai</p>
                                 <ol class="mt-1 list-decimal pl-4 space-y-0.5">
@@ -119,7 +119,7 @@
                             <div class="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 mb-2">
                                 <div class="min-w-0">
                                     <p class="text-sm font-semibold text-zinc-900 truncate">{{ $passkey['name'] }}</p>
-                                    <p class="text-xs text-zinc-500">
+                                    <p class="text-xs text-zinc-600">
                                         {{ $passkey['authenticator'] ?? 'Passkey' }}
                                         @if ($passkey['last_used_at'])
                                             &middot; Terakhir dipakai {{ $passkey['last_used_at'] }}
@@ -134,7 +134,7 @@
                                 </button>
                             </div>
                         @empty
-                            <p class="text-sm text-zinc-500">Belum ada passkey. Tambahkan satu agar bisa masuk tanpa kata sandi.</p>
+                            <p class="text-sm text-zinc-600">Belum ada passkey. Tambahkan satu agar bisa masuk tanpa kata sandi.</p>
                         @endforelse
                     </div>
                 </div>
@@ -148,7 +148,7 @@
             <button type="button" wire:click="closePasswordModal" aria-label="Tutup" class="absolute inset-0 cursor-default bg-white/70 backdrop-blur-[3px]"></button>
             <div class="relative w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
                 <button type="button" wire:click="closePasswordModal" aria-label="Tutup"
-                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
+                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                     </svg>
@@ -161,7 +161,7 @@
                             </svg>
                         </span>
                         <h3 class="mt-3 text-lg font-semibold text-zinc-900">Ubah Kata Sandi</h3>
-                        <p class="mt-1 text-sm text-zinc-500">Masukkan kata sandi lama, lalu buat kata sandi baru yang kuat.</p>
+                        <p class="mt-1 text-sm text-zinc-600">Masukkan kata sandi lama, lalu buat kata sandi baru yang kuat.</p>
                     </div>
 
                     <div class="flex flex-col gap-0.5" x-data="{ show: false }">
@@ -170,7 +170,7 @@
                             <input id="modal_current_password" wire:model="current_password" :type="show ? 'text' : 'password'" required
                                 autocomplete="current-password" placeholder="Masukkan kata sandi saat ini"
                                 class="w-full bg-white shadow-sm rounded-xl border border-zinc-300 pl-3.5 pr-10 py-2.5 text-base text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all @error('current_password') border-red-400 focus:border-red-400 focus:ring-red-400/20 @enderror">
-                            <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-400 hover:text-zinc-600 focus:outline-none">
+                            <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-500 hover:text-zinc-600 focus:outline-none">
                                 <svg x-show="!show" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -191,7 +191,7 @@
                             <input id="modal_new_password" wire:model.live.debounce.400ms="password" :type="show ? 'text' : 'password'" required autocomplete="new-password"
                                 placeholder="Masukkan kata sandi baru"
                                 class="w-full bg-white shadow-sm rounded-xl border border-zinc-300 pl-3.5 pr-10 py-2.5 text-base text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all @error('password') border-red-400 focus:border-red-400 focus:ring-red-400/20 @enderror">
-                            <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-400 hover:text-zinc-600 focus:outline-none">
+                            <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-500 hover:text-zinc-600 focus:outline-none">
                                 <svg x-show="!show" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -213,7 +213,7 @@
                             <input id="modal_password_confirmation" wire:model="password_confirmation" :type="show ? 'text' : 'password'" required
                                 autocomplete="new-password" placeholder="Ulangi kata sandi baru"
                                 class="w-full bg-white shadow-sm rounded-xl border border-zinc-300 pl-3.5 pr-10 py-2.5 text-base text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all">
-                            <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-400 hover:text-zinc-600 focus:outline-none">
+                            <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-zinc-500 hover:text-zinc-600 focus:outline-none">
                                 <svg x-show="!show" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -240,7 +240,7 @@
             <button type="button" wire:click="closeModal" aria-label="Tutup" class="absolute inset-0 cursor-default bg-white/70 backdrop-blur-[3px]"></button>
             <div class="relative w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
                 <button type="button" wire:click="closeModal" aria-label="Tutup"
-                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
+                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                     </svg>
@@ -253,7 +253,7 @@
                             </svg>
                         </span>
                         <h3 class="mt-3 text-lg font-semibold text-zinc-900">{{ $this->modalConfig['title'] }}</h3>
-                        <p class="mt-1 text-sm text-zinc-500">{{ $this->modalConfig['description'] }}</p>
+                        <p class="mt-1 text-sm text-zinc-600">{{ $this->modalConfig['description'] }}</p>
                     </div>
 
                     @error('setupData')
@@ -299,7 +299,7 @@
             <button type="button" wire:click="cancelDisableTwoFactor" aria-label="Tutup" class="absolute inset-0 cursor-default bg-white/70 backdrop-blur-[3px]"></button>
             <div class="relative w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
                 <button type="button" wire:click="cancelDisableTwoFactor" aria-label="Tutup"
-                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
+                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                     </svg>
@@ -312,7 +312,7 @@
                             </svg>
                         </span>
                         <h3 class="mt-3 text-lg font-semibold text-zinc-900">Nonaktifkan 2FA?</h3>
-                        <p class="mt-1 text-sm text-zinc-500">Akun Anda hanya dilindungi kata sandi. Kode pemulihan ikut terhapus.</p>
+                        <p class="mt-1 text-sm text-zinc-600">Akun Anda hanya dilindungi kata sandi. Kode pemulihan ikut terhapus.</p>
                     </div>
                     <div class="flex justify-end gap-2">
                         <button type="button" wire:click="cancelDisableTwoFactor" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-50 font-semibold text-sm rounded-xl transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">Batal</button>
@@ -328,7 +328,7 @@
             <button type="button" wire:click="closePasskeyModal" aria-label="Tutup" class="absolute inset-0 cursor-default bg-white/70 backdrop-blur-[3px]"></button>
             <div class="relative w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
                 <button type="button" wire:click="closePasskeyModal" aria-label="Tutup"
-                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
+                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                     </svg>
@@ -341,7 +341,7 @@
                             </svg>
                         </span>
                         <h3 class="mt-3 text-lg font-semibold text-zinc-900">Tambah Passkey</h3>
-                        <p class="mt-1 text-sm text-zinc-500">Daftarkan sidik jari, Face ID, atau PIN perangkat ini sebagai kunci masuk.</p>
+                        <p class="mt-1 text-sm text-zinc-600">Daftarkan sidik jari, Face ID, atau PIN perangkat ini sebagai kunci masuk.</p>
                     </div>
 
                     <div class="rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3 text-xs text-zinc-600 leading-relaxed">
@@ -379,7 +379,7 @@
             <button type="button" wire:click="cancelDeletePasskey" aria-label="Tutup" class="absolute inset-0 cursor-default bg-white/70 backdrop-blur-[3px]"></button>
             <div class="relative w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
                 <button type="button" wire:click="cancelDeletePasskey" aria-label="Tutup"
-                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
+                    class="absolute top-4 right-4 flex size-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none">
                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                     </svg>
@@ -392,7 +392,7 @@
                             </svg>
                         </span>
                         <h3 class="mt-3 text-lg font-semibold text-zinc-900">Hapus Passkey?</h3>
-                        <p class="mt-1 text-sm text-zinc-500">Passkey yang dihapus tidak bisa dipakai lagi untuk masuk. Tindakan ini tidak bisa dibatalkan.</p>
+                        <p class="mt-1 text-sm text-zinc-600">Passkey yang dihapus tidak bisa dipakai lagi untuk masuk. Tindakan ini tidak bisa dibatalkan.</p>
                     </div>
                     <div class="flex justify-end gap-2">
                         <button type="button" wire:click="cancelDeletePasskey" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-50 font-semibold text-sm rounded-xl transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">Batal</button>

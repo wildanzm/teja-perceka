@@ -46,7 +46,7 @@
     <div class="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
-                <thead class="bg-zinc-50 text-zinc-500 uppercase text-[11px] font-semibold tracking-wider border-b border-zinc-200">
+                <thead class="bg-zinc-50 text-zinc-600 uppercase text-[11px] font-semibold tracking-wider border-b border-zinc-200">
                     <tr>
                         <th class="px-5 py-3.5">Waktu</th>
                         <th class="px-5 py-3.5">Pengguna</th>
@@ -58,16 +58,16 @@
                 <tbody class="divide-y divide-zinc-200 text-zinc-700">
                     @forelse($logs as $log)
                         <tr class="hover:bg-zinc-50/80:bg-zinc-800/40 transition-colors">
-                            <td class="px-5 py-4 whitespace-nowrap text-xs text-zinc-500">
+                            <td class="px-5 py-4 whitespace-nowrap text-xs text-zinc-600">
                                 <div>{{ $log->created_at->translatedFormat('d M Y H:i:s') }}</div>
-                                <div class="text-[11px] text-zinc-400 mt-0.5">{{ $log->created_at->diffForHumans() }}</div>
+                                <div class="text-[11px] text-zinc-600 mt-0.5">{{ $log->created_at->diffForHumans() }}</div>
                             </td>
                             <td class="px-5 py-4">
                                 @if($log->user)
                                     <div class="font-bold text-zinc-900 text-xs">{{ $log->user->name }}</div>
-                                    <div class="text-[11px] text-zinc-500">{{ $log->user->email }}</div>
+                                    <div class="text-[11px] text-zinc-600">{{ $log->user->email }}</div>
                                 @else
-                                    <span class="text-xs text-zinc-400 italic">Sistem/Guest</span>
+                                    <span class="text-xs text-zinc-600 italic">Sistem/Guest</span>
                                 @endif
                             </td>
                             <td class="px-5 py-4 whitespace-nowrap">
@@ -85,12 +85,12 @@
                                 @endif
                             </td>
                             <td class="px-5 py-4 text-right whitespace-nowrap">
-                                <span class="font-mono text-xs text-zinc-500">{{ $log->ip_address ?? '-' }}</span>
+                                <span class="font-mono text-xs text-zinc-600">{{ $log->ip_address ?? '-' }}</span>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-8 text-center text-zinc-400 text-sm">
+                            <td colspan="5" class="px-5 py-8 text-center text-zinc-600 text-sm">
                                 Belum ada log aktivitas tercatat.
                             </td>
                         </tr>
@@ -123,7 +123,7 @@
                             <h2 class="text-lg font-semibold text-zinc-900">
                                 {{ $clearMode === 'all' ? 'Reset Semua Log?' : 'Hapus Log?' }}
                             </h2>
-                            <p class="text-sm text-zinc-500 mt-0.5">
+                            <p class="text-sm text-zinc-600 mt-0.5">
                                 {{ $clearMode === 'all'
                                     ? 'Seluruh data log aktivitas akan dihapus permanen dan tidak dapat dikembalikan.'
                                     : 'Log yang tampil sesuai pencarian & filter saat ini akan dihapus permanen.' }}

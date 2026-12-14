@@ -57,9 +57,9 @@
             aria-invalid="{{ $hasError ? 'true' : 'false' }}"
             @if ($hasError) aria-describedby="{{ $errorId }}" @endif
             class="flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-left text-sm leading-5 text-zinc-900 shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 aria-[invalid=true]:border-red-600 aria-[invalid=true]:focus-visible:outline-red-700"
-            :class="selectedId ? 'text-zinc-900' : 'text-zinc-500'">
+            :class="selectedId ? 'text-zinc-900' : 'text-zinc-600'">
             <span class="min-w-0 flex-1 {{ $valueClass }} text-left" x-text="selectedLabel" x-bind:title="selectedLabel">{{ $labels[(string) $seed] ?? $placeholder }}</span>
-            <svg class="size-4 shrink-0 text-zinc-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg class="size-4 shrink-0 text-zinc-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
             </svg>
         </button>
@@ -79,7 +79,7 @@
                         </button>
                     </li>
                 @empty
-                    <li class="px-4 py-2 text-sm text-zinc-500">Tidak ada pilihan tersedia.</li>
+                    <li class="px-4 py-2 text-sm text-zinc-600">Tidak ada pilihan tersedia.</li>
                 @endforelse
             </ul>
         </div>

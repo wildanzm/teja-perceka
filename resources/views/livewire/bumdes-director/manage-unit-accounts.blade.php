@@ -22,8 +22,8 @@
                     <div class="flex items-center gap-3 flex-1 min-w-0">
                         <div class="min-w-0">
                             <div class="font-semibold text-zinc-900 truncate">{{ $user->name }}</div>
-                            <div class="text-xs text-zinc-500 truncate">{{ $user->email }}</div>
-                            <div class="text-xs mt-0.5 text-zinc-400">
+                            <div class="text-xs text-zinc-600 truncate">{{ $user->email }}</div>
+                            <div class="text-xs mt-0.5 text-zinc-600">
                                 Unit: <span
                                     class="font-medium text-zinc-600">{{ $user->businessUnit?->name ?? '— Pilih Unit Usaha —' }}</span>
                             </div>
@@ -51,7 +51,7 @@
             </div>
         @empty
             <div class="bg-zinc-50 rounded-2xl border border-zinc-200 p-12 text-center">
-                <svg class="size-12 mx-auto mb-3 text-zinc-400" xmlns="http://www.w3.org/2000/svg" fill="none"
+                <svg class="size-12 mx-auto mb-3 text-zinc-500" xmlns="http://www.w3.org/2000/svg" fill="none"
                     viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round"
                         d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
@@ -68,7 +68,7 @@
             <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100vh-2rem)] overflow-y-auto z-10">
                 <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50">
                     <h2 class="text-base font-semibold text-zinc-900">Tambah Akun</h2>
-                    <button wire:click="closeCreate" class="size-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200 transition-colors">
+                    <button wire:click="closeCreate" class="size-8 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200 transition-colors">
                         <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -110,7 +110,7 @@
                             <div class="relative">
                                 <input :type="showPassword ? 'text' : 'password'" wire:model.live.debounce.400ms="createPassword" placeholder="Min. 8 karakter" autocomplete="new-password"
                                     class="w-full rounded-xl border-2 border-zinc-200 pl-3.5 pr-11 py-2.5 text-sm text-zinc-900 bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none @error('createPassword') border-red-400 @enderror">
-                                <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
+                                <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-500 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
                                     <svg x-show="!showPassword" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -134,7 +134,7 @@
                             <div class="relative">
                                 <input :type="showConfirm ? 'text' : 'password'" wire:model="createPassword_confirmation" placeholder="Ulangi password" autocomplete="new-password"
                                     class="w-full rounded-xl border-2 border-zinc-200 pl-3.5 pr-11 py-2.5 text-sm text-zinc-900 bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none">
-                                <button type="button" @click="showConfirm = !showConfirm" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showConfirm ? 'Sembunyikan password' : 'Tampilkan password'">
+                                <button type="button" @click="showConfirm = !showConfirm" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-500 hover:text-zinc-600 focus:outline-none" :aria-label="showConfirm ? 'Sembunyikan password' : 'Tampilkan password'">
                                     <svg x-show="!showConfirm" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -165,7 +165,7 @@
             <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100vh-2rem)] overflow-y-auto z-10">
                 <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50">
                     <h2 class="text-base font-semibold text-zinc-900">Edit Akun</h2>
-                    <button wire:click="closeModal" class="size-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200 transition-colors">
+                    <button wire:click="closeModal" class="size-8 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200 transition-colors">
                         <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -197,11 +197,11 @@
                     </div>
                     <div class="flex flex-col gap-1.5" x-data="{ showPassword: false, showConfirm: false }">
                         <div class="flex flex-col gap-1.5">
-                            <label class="text-sm font-medium text-zinc-700">Password Baru <span class="font-normal text-zinc-400">(opsional)</span></label>
+                            <label class="text-sm font-medium text-zinc-700">Password Baru <span class="font-normal text-zinc-600">(opsional)</span></label>
                             <div class="relative">
                                 <input :type="showPassword ? 'text' : 'password'" wire:model.live.debounce.400ms="editPassword" placeholder="Kosongkan jika tetap" autocomplete="new-password"
                                     class="w-full rounded-xl border-2 border-zinc-200 pl-3.5 pr-11 py-2.5 text-sm text-zinc-900 bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none @error('editPassword') border-red-400 @enderror">
-                                <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
+                                <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-500 hover:text-zinc-600 focus:outline-none" :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'">
                                     <svg x-show="!showPassword" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -219,7 +219,7 @@
                             <div class="relative">
                                 <input :type="showConfirm ? 'text' : 'password'" wire:model="editPassword_confirmation" placeholder="Ulangi password" autocomplete="new-password"
                                     class="w-full rounded-xl border-2 border-zinc-200 pl-3.5 pr-11 py-2.5 text-sm text-zinc-900 bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none">
-                                <button type="button" @click="showConfirm = !showConfirm" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 hover:text-zinc-600 focus:outline-none" :aria-label="showConfirm ? 'Sembunyikan password' : 'Tampilkan password'">
+                                <button type="button" @click="showConfirm = !showConfirm" class="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-500 hover:text-zinc-600 focus:outline-none" :aria-label="showConfirm ? 'Sembunyikan password' : 'Tampilkan password'">
                                     <svg x-show="!showConfirm" class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />

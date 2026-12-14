@@ -5,13 +5,7 @@
     @include('partials.head')
 </head>
 
-<body class="min-h-screen bg-[#FDFDFC] antialiased">
-    <div class="fixed inset-0 z-[-1] pointer-events-none overflow-hidden" aria-hidden="true">
-        <div class="absolute top-[-20%] left-[-10%] size-[500px] rounded-full bg-brand-300 opacity-20 md:size-[700px]"></div>
-        <div class="absolute top-[-10%] left-[15%] size-[300px] rounded-full bg-brand-200 opacity-40 md:size-[400px]"></div>
-        <div class="absolute top-[-30%] right-[-10%] size-[400px] rounded-full bg-brand-400 opacity-20 md:size-[600px]"></div>
-    </div>
-
+<body class="app-canvas min-h-screen antialiased">
     <div class="flex min-h-dvh items-center justify-center p-4 sm:p-6 md:p-10">
         <div class="grid w-full max-w-md overflow-hidden rounded-3xl border border-zinc-200/70 bg-white shadow-[0_1px_2px_rgb(16,24,40,0.05),0_16px_40px_-16px_rgb(16,24,40,0.12)] md:max-w-4xl md:grid-cols-2">
             <!-- Logo panel: top on mobile, left on md+ -->
@@ -39,7 +33,7 @@
             <!-- Form panel -->
             <div class="flex flex-col justify-center gap-6 p-6 sm:p-8 md:p-10">
                 {{ $slot }}
-                <p class="text-center text-xs text-zinc-400">© {{ date('Y') }} BUMDes Teja Perceka</p>
+                <p class="text-center text-xs text-zinc-600">© {{ date('Y') }} BUMDes Teja Perceka</p>
             </div>
         </div>
     </div>
